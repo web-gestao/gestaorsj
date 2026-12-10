@@ -944,7 +944,7 @@ document.getElementById('form-servico').addEventListener('submit', async e => {
     cliente: $('#f-cliente').value.trim(),
     telefone: $('#f-telefone').value.trim(),
     data: $('#f-data').value,
-    hora: $('#f-hora').value,
+    hora: $('#f-hora').value || null, // CORREÇÃO AQUI: Transforma vazio em null
     local: $('#f-local').value.trim(),
     descricao: $('#f-desc').value.trim(),
     valor: $('#f-valor').value ? parseFloat($('#f-valor').value) : null,
@@ -974,6 +974,7 @@ document.getElementById('form-servico').addEventListener('submit', async e => {
     console.error(error);
     alert('Erro ao salvar: ' + error.message);
   } else {
+    await carregarServicos(); // Força a atualização
     fecharServico();
   }
 });
@@ -993,12 +994,14 @@ listaServicos.addEventListener('click', async e => {
     const novoStatus = s.status === 'pendente' ? 'realizado' : 'pendente';
     b.textContent = '...';
     await _supabase.from('servicos').update({ status: novoStatus }).eq('id', id);
+    await carregarServicos();
   }
   
   if (b.dataset.acao === 'excluir'){
     if (!usuarioLogado) return alert('Faça login primeiro.');
     if(confirm('Tem certeza que deseja excluir este serviço?')) {
       await _supabase.from('servicos').delete().eq('id', id);
+      await carregarServicos();
     }
   }
 });
@@ -1136,8 +1139,12 @@ document.getElementById('form-estoque').addEventListener('submit', async (ev) =>
 
   btn.textContent = 'Salvar Peça'; btn.disabled = false;
 
-  if (error) alert('Erro ao salvar: ' + error.message); 
-  else fecharEstoque();
+  if (error) {
+    alert('Erro ao salvar: ' + error.message);
+  } else {
+    await carregarEstoque(); // Força a atualização
+    fecharEstoque();
+  }
 });
 
 document.getElementById('btnExcluirEstoque').addEventListener('click', async () => {
@@ -1243,8 +1250,12 @@ document.getElementById('form-preco').addEventListener('submit', async (ev) => {
 
   btn.textContent = 'Salvar Preço'; btn.disabled = false;
 
-  if (error) alert('Erro ao salvar: ' + error.message); 
-  else fecharPreco();
+  if (error) {
+    alert('Erro ao salvar: ' + error.message);
+  } else {
+    await carregarPrecos(); // Força a atualização
+    fecharPreco();
+  }
 });
 
 document.getElementById('btnExcluirPreco').addEventListener('click', async () => {
