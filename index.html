@@ -18,7 +18,7 @@
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     background:var(--fundo); color:var(--texto); font-size:16px;
-    padding-bottom:calc(130px + env(safe-area-inset-bottom)); /* Mais espaço por causa do menu e FAB */
+    padding-bottom:calc(130px + env(safe-area-inset-bottom));
     position: relative;
   }
 
@@ -39,16 +39,13 @@
   }
   #login-error { color: var(--perigo); font-size: 13px; margin-bottom: 10px; display: none; }
 
-  /* --- BANNER DE AVISO --- */
   #banner-setup {
     display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; 
     padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; text-align: center;
   }
 
-  /* --- APP PRINCIPAL --- */
   #app-container { display: none; } 
 
-  /* --- ANIMAÇÃO DE FUNDO --- */
   .bg-icon { position: fixed; z-index: 0; opacity: 0.1; pointer-events: none; animation: flutuarFundo 8s ease-in-out infinite alternate; }
   @keyframes flutuarFundo { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-30px) rotate(15deg); } }
 
@@ -130,7 +127,6 @@
   .card .meta a{color:var(--azul); text-decoration:none; font-weight: 600;}
   .atraso{display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; color:var(--perigo); background:#fdecea; padding:3px 9px; border-radius:999px}
   
-  /* FOTO DO SERVIÇO NO CARD */
   .foto-servico {
     width: 100%; height: 160px; object-fit: cover; border-radius: 8px;
     margin-bottom: 8px; border: 1px solid var(--borda); cursor: pointer;
@@ -229,10 +225,23 @@
   .btn.perigo{background:#fdecea; color:var(--perigo); display:none}
   .btn.perigo.visivel{display:block}
   
+  /* AUTOCOMPLETE CUSTOMIZADO */
+  .input-wrapper { position: relative; width: 100%; }
   .input-group { position: relative; display: flex; align-items: center; width: 100%; }
   .input-group input { padding-right: 40px; }
-  .input-icon-preview { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 24px !important; height: 24px !important; pointer-events: none; display: none; }
+  .input-icon-preview { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 24px !important; height: 24px !important; pointer-events: none; display: none; z-index: 2;}
   .input-icon-preview svg { width: 24px !important; height: 24px !important; max-width: 24px; max-height: 24px;}
+
+  .suggestions-list {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid var(--azul); border-radius: 0 0 10px 10px;
+    max-height: 180px; overflow-y: auto; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .suggestion-item {
+    padding: 12px 15px; font-size: 15px; color: #334155; border-bottom: 1px solid var(--borda);
+    cursor: pointer; font-weight: 500;
+  }
+  .suggestion-item:active { background: #e0f2fe; color: var(--azul-esc); }
 
   /* CAMPO DE FOTO */
   .foto-upload {
@@ -262,12 +271,9 @@
     <div style="font-size: 40px; margin-bottom: 10px;">❄️</div>
     <h1>RSJ Refrigeração</h1>
     <p style="font-size: 14px; color: #666; margin-bottom: 20px;">Acesso Restrito</p>
-    
     <input type="text" id="login-user" placeholder="Nome de Usuário" autocomplete="username">
     <input type="password" id="login-senha" placeholder="Senha" autocomplete="current-password">
-    
     <div id="login-error"></div>
-    
     <button onclick="fazerLogin()" id="btn-entrar">Entrar no Sistema</button>
   </div>
 </div>
@@ -384,39 +390,51 @@
     </div>
     <form id="form-servico">
       <input type="hidden" id="f-id">
+      
       <div class="linha">
         <label>Equipamento *
-          <div class="input-group">
-            <input id="f-equip" list="lista-equipamentos" required placeholder="Ex: Geladeira" oninput="atualizarPreview()">
-            <div id="preview-icone" class="input-icon-preview"></div>
+          <div class="input-wrapper">
+            <div class="input-group">
+              <input type="text" id="f-equip" required placeholder="Ex: Geladeira" oninput="atualizarPreview()" autocomplete="off">
+              <div id="preview-icone" class="input-icon-preview"></div>
+            </div>
+            <div class="suggestions-list" id="sug-est-0"></div>
           </div>
         </label>
         <label>Marca
-          <input id="f-marca" list="lista-marcas" placeholder="Ex: Brastemp">
+          <div class="input-wrapper">
+            <input type="text" id="f-marca" placeholder="Ex: Brastemp" autocomplete="off">
+            <div class="suggestions-list" id="sug-mar"></div>
+          </div>
         </label>
       </div>
+
       <label>Causa / Problema
-        <div class="input-group">
-          <input id="f-causa" list="lista-causas" placeholder="Selecione ou digite" oninput="atualizarPreviewCausa()">
-          <div id="preview-causa-icon" class="input-icon-preview"></div>
+        <div class="input-wrapper">
+          <div class="input-group">
+            <input type="text" id="f-causa" placeholder="Selecione ou digite" oninput="atualizarPreviewCausa()" autocomplete="off">
+            <div id="preview-causa-icon" class="input-icon-preview"></div>
+          </div>
+          <div class="suggestions-list" id="sug-cau"></div>
         </div>
       </label>
+
       <label>Cliente *
-        <input id="f-cliente" required placeholder="Nome do cliente">
+        <input type="text" id="f-cliente" required placeholder="Nome do cliente">
       </label>
       <label>Telefone
-        <input id="f-telefone" type="tel" inputmode="tel" placeholder="(00) 00000-0000">
+        <input type="tel" id="f-telefone" inputmode="tel" placeholder="(00) 00000-0000">
       </label>
       <div class="linha">
         <label>Data *
-          <input id="f-data" type="date" required>
+          <input type="date" id="f-data" required>
         </label>
         <label>Hora
-          <input id="f-hora" type="time">
+          <input type="time" id="f-hora">
         </label>
       </div>
       <label>Local / Endereço
-        <input id="f-local" placeholder="Rua, número, bairro">
+        <input type="text" id="f-local" placeholder="Rua, número, bairro">
       </label>
       <label>Observações
         <textarea id="f-desc" rows="2" placeholder="Detalhes do serviço..."></textarea>
@@ -432,7 +450,7 @@
 
       <div class="linha">
         <label>Valor (R$)
-          <input id="f-valor" type="number" step="0.01" placeholder="Deixe em branco para preencher à mão">
+          <input type="number" id="f-valor" step="0.01" placeholder="Deixe em branco para preencher à mão">
         </label>
         <label>Status
           <select id="f-status">
@@ -459,17 +477,20 @@
     <form id="form-estoque">
       <input type="hidden" id="e-id">
       <label>Nome da Peça *
-        <input id="e-nome" list="lista-pecas" required placeholder="Ex: Gás R134a">
+        <div class="input-wrapper">
+          <input type="text" id="e-nome" required placeholder="Ex: Gás R134a" autocomplete="off">
+          <div class="suggestions-list" id="sug-pec"></div>
+        </div>
       </label>
       <label>Marca / Modelo
-        <input id="e-marca" placeholder="Ex: Embraco, Mallory">
+        <input type="text" id="e-marca" placeholder="Ex: Embraco, Mallory">
       </label>
       <div class="linha">
         <label>Quantidade Atual *
-          <input id="e-qtd" type="number" required value="1">
+          <input type="number" id="e-qtd" required value="1">
         </label>
         <label>Alerta Mínimo *
-          <input id="e-min" type="number" required value="3">
+          <input type="number" id="e-min" required value="3">
         </label>
       </div>
       <div class="acoes">
@@ -479,29 +500,6 @@
     </form>
   </div>
 </div>
-
-<datalist id="lista-equipamentos">
-  <option value="Geladeira"><option value="Ar-Condicionado"><option value="Freezer"><option value="Ilha de Bebidas">
-  <option value="Câmara Fria"><option value="Expositor / Refrigerador"><option value="Máquina de Gelo"><option value="Bebedouro">
-</datalist>
-<datalist id="lista-marcas">
-  <option value="Brastemp"><option value="Consul"><option value="Electrolux"><option value="Samsung">
-  <option value="LG"><option value="Panasonic"><option value="Philco"><option value="Continental">
-  <option value="Metalfrio"><option value="Midea"><option value="Gree"><option value="Elgin">
-  <option value="Daikin"><option value="Carrier"><option value="Springer"><option value="TCL"><option value="Agratto">
-</datalist>
-<datalist id="lista-causas">
-  <option value="Placa Eletrônica"><option value="Furo no Sistema"><option value="Serpentina Entupida"><option value="Sensor de Temperatura">
-  <option value="Compressor Travado"><option value="Ventilador / Motor"><option value="Vazamento de Gás"><option value="Termostato">
-  <option value="Capacitor"><option value="Borracha de Vedação"><option value="Entupimento de Dreno"><option value="Manutenção Preventiva">
-</datalist>
-<datalist id="lista-pecas">
-  <option value="Gás R134a"><option value="Gás R600a"><option value="Gás R410a"><option value="Gás R22">
-  <option value="Compressor"><option value="Ventilador Evaporador"><option value="Ventilador Condensador">
-  <option value="Placa Eletrônica"><option value="Sensor de Temperatura"><option value="Termostato">
-  <option value="Relé"><option value="Capacitor"><option value="Filtro Secador"><option value="Serpentina">
-  <option value="Borracha de Vedação"><option value="Timer / Temporizador">
-</datalist>
 
 <div id="recibo-container"></div>
 
@@ -518,8 +516,21 @@ let sistemaConfigurado = localStorage.getItem('rsj_configured') === 'true';
 let abaAtual = 'servicos';
 let fotoBase64Temporaria = null;
 
+// LISTAS PARA O AUTOCOMPLETE CUSTOMIZADO
+const LISTAS = {
+  equipamentos: ["Geladeira", "Ar-Condicionado", "Freezer", "Ilha de Bebidas", "Câmara Fria", "Expositor / Refrigerador", "Máquina de Gelo", "Bebedouro"],
+  marcas: ["Brastemp", "Consul", "Electrolux", "Samsung", "LG", "Panasonic", "Philco", "Continental", "Metalfrio", "Midea", "Gree", "Elgin", "Daikin", "Carrier", "Springer", "TCL", "Agratto"],
+  causas: ["Placa Eletrônica", "Furo no Sistema", "Serpentina Entupida", "Sensor de Temperatura", "Compressor Travado", "Ventilador / Motor", "Vazamento de Gás", "Termostato", "Capacitor", "Borracha de Vedação", "Entupimento de Dreno", "Manutenção Preventiva"],
+  pecas: ["Gás R134a", "Gás R600a", "Gás R410a", "Gás R22", "Compressor", "Ventilador Evaporador", "Ventilador Condensador", "Placa Eletrônica", "Sensor de Temperatura", "Termostato", "Relé", "Capacitor", "Filtro Secador", "Serpentina", "Borracha de Vedação", "Timer / Temporizador"]
+};
+
 // --- INICIALIZAÇÃO DO APP ---
 window.addEventListener('load', async () => {
+  configurarAutocomplete('f-equip', LISTAS.equipamentos, 'sug-est-0');
+  configurarAutocomplete('f-marca', LISTAS.marcas, 'sug-mar');
+  configurarAutocomplete('f-causa', LISTAS.causas, 'sug-cau');
+  configurarAutocomplete('e-nome', LISTAS.pecas, 'sug-pec');
+
   if (sistemaConfigurado) {
     const { data: { session } } = await _supabase.auth.getSession();
     if (session) {
@@ -535,6 +546,44 @@ window.addEventListener('load', async () => {
     document.getElementById('btn-sair').style.display = 'none';
   }
 });
+
+// FUNÇÃO DO AUTOCOMPLETE CUSTOMIZADO
+function configurarAutocomplete(inputId, lista, containerId) {
+  const input = document.getElementById(inputId);
+  const container = document.getElementById(containerId);
+  if (!input || !container) return;
+
+  input.addEventListener('input', () => {
+    const val = input.value.toLowerCase();
+    container.innerHTML = '';
+    
+    if (!val) { container.style.display = 'none'; return; }
+    
+    const filtrados = lista.filter(item => item.toLowerCase().includes(val));
+    
+    if (filtrados.length > 0) {
+      container.style.display = 'block';
+      filtrados.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        div.textContent = item;
+        div.addEventListener('click', () => {
+          input.value = item;
+          container.style.display = 'none';
+          if(inputId === 'f-equip') atualizarPreview();
+          if(inputId === 'f-causa') atualizarPreviewCausa();
+        });
+        container.appendChild(div);
+      });
+    } else {
+      container.style.display = 'none';
+    }
+  });
+
+  input.addEventListener('blur', () => {
+    setTimeout(() => { container.style.display = 'none'; }, 200);
+  });
+}
 
 function mostrarApp() {
   document.getElementById('login-screen').style.display = 'none';
@@ -708,22 +757,18 @@ function mudarAba(aba) {
    ========================================= */
 let servicos = [];
 let filtro = 'todos';
-let busca = '';
 let realtimeChannel = null;
 
 const $ = s => document.querySelector(s);
 const listaServicos = $('#lista-servicos');
-const listaEstoque = $('#lista-estoque');
 const sheetServico = $('#sheet-servico');
 
-// Upload de foto do serviço
 function processarFoto(input) {
   if (input.files && input.files[0]) {
     const reader = new FileReader();
     reader.onload = function(e) {
       const img = new Image();
       img.onload = function() {
-        // Redimensiona a imagem para não pesar no banco
         const canvas = document.createElement('canvas');
         const MAX_WIDTH = 800;
         const scaleSize = MAX_WIDTH / img.width;
@@ -732,7 +777,7 @@ function processarFoto(input) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         
-        fotoBase64Temporaria = canvas.toDataURL('image/jpeg', 0.6); // Compressão 60%
+        fotoBase64Temporaria = canvas.toDataURL('image/jpeg', 0.6); 
         
         const preview = document.getElementById('f-foto-preview');
         preview.src = fotoBase64Temporaria;
@@ -1041,7 +1086,6 @@ async function alterarQtdEstoque(id, mudanca) {
   const novaQtd = e.quantidade + mudanca;
   if (novaQtd < 0) return;
   
-  // Atualiza localmente para ser rápido
   e.quantidade = novaQtd;
   renderEstoque();
 
@@ -1120,7 +1164,6 @@ function atualizarPreviewCausa() {
   else { preview.style.display = 'none'; }
 }
 
-// Realtime agora escuta as duas tabelas
 function iniciarSincronizacaoTempoReal() {
   if (!usuarioLogado) return;
   if (realtimeChannel) _supabase.removeChannel(realtimeChannel);
@@ -1186,7 +1229,6 @@ function gerarRecibo(id) {
   setTimeout(() => { window.print(); }, 100);
 }
 
-// Carrega o logo no topo
 const logoImgEl = document.getElementById('logo-empresa');
 const logoFallbackEl = document.getElementById('logo-fallback');
 document.getElementById('logo-input').addEventListener('change', function(e) {
