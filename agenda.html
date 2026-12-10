@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0083b0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Refrigeração São José - S.J</title>
+<!-- BIBLIOTECA DO SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --azul:#0083b0; --azul-esc:#005f7a; --gelo:#e0f7fa;
+    --fundo:#f2f4f8; --card:#fff; --texto:#1b2430; --cinza:#6b7684;
+    --borda:#e2e6ee; --ok:#12a150; --pend:#e08c00; --perigo:#d92d20; --raio:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0; overflow-x: hidden; height: 100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--fundo); color:var(--texto); font-size:16px;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom));
+    position: relative;
+  }
+
+  /* --- TELA DE LOGIN --- */
+  #login-screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, var(--azul), var(--azul-esc));
+    z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-box {
+    background: #fff; padding: 30px 20px; border-radius: 20px; width: 100%; max-width: 400px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center;
+  }
+  .login-box h1 { color: var(--azul-esc); margin-top: 0; margin-bottom: 20px; font-size: 24px; }
+  .login-box input { margin-bottom: 15px; }
+  .login-box button {
+    width: 100%; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 700;
+    background: var(--azul); color: #fff; margin-bottom: 10px; cursor: pointer;
+  }
+  .login-box button.secundario { background: #e2e8f0; color: #334155; }
+  #login-error { color: var(--perigo); font-size: 13px; margin-bottom: 10px; display: none; }
+
+  /* --- APP PRINCIPAL --- */
+  #app-container { display: none; } /* Escondido até fazer login */
+
+  /* --- ANIMAÇÃO DE FUNDO --- */
+  .bg-icon { position: fixed; z-index: 0; opacity: 0.1; pointer-events: none; animation: flutuarFundo 8s ease-in-out infinite alternate; }
+  @keyframes flutuarFundo { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-30px) rotate(15deg); } }
+
+  header{
+    position:sticky; top:0; z-index:10;
+    background:linear-gradient(135deg,var(--azul),var(--azul-esc)); color:#fff;
+    padding:calc(14px + env(safe-area-inset-top)) 16px 16px;
+    border-radius:0 0 18px 18px; box-shadow:0 4px 14px rgba(0,131,176,.3);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header-info { display: flex; align-items: center; gap: 12px; }
+  
+  .logo-container {
+    width: 50px; height: 50px; background: #fff; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); flex-shrink: 0; position: relative;
+  }
+  .logo-container img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+  .logo-text-fallback { color: var(--azul-esc); font-weight: 900; font-size: 18px; }
+  
+  header h1{margin:0;font-size:15px;font-weight:800;letter-spacing:.2px}
+  header p{margin:2px 0 0;font-size:11px;opacity:.9; font-weight: 500;}
+  
+  .btn-logout {
+    background: rgba(255,255,255,0.2); border: 0; color: #fff; padding: 8px 12px; 
+    border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer;
+  }
+
+  main{padding:14px 14px 0; position: relative; z-index: 1;}
+  .busca input{
+    width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--borda);
+    background:#fff; font-size:15px; outline:none; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+  }
+  
+  .chips{display:flex; gap:8px; margin:12px 0 14px; overflow-x:auto; padding-bottom:2px}
+  .chip{
+    flex:0 0 auto; padding:9px 16px; border-radius:999px; border:1px solid var(--borda);
+    background:#fff; color:var(--cinza); font-size:14px; font-weight:600; transition: all 0.2s;
+  }
+  .chip.ativo{background:var(--azul); border-color:var(--azul); color:#fff; box-shadow: 0 3px 8px rgba(0,131,176,0.3);}
+  
+  .card{
+    background:var(--card); border-radius:var(--raio); padding:14px;
+    margin-bottom:12px; border-left:5px solid var(--pend);
+    box-shadow:0 2px 6px rgba(16,24,40,.06);
+    animation: slideUp 0.3s ease-out forwards; position: relative; z-index: 2;
+  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+  
+  .card.realizado{border-left-color:var(--ok); opacity:.85}
+  .card-topo{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px}
+  .card-esq { display: flex; align-items: center; gap: 12px; }
+  
+  .card-icone { 
+    width: 48px; height: 48px; background: #fff; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--borda); box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    padding: 4px; flex-shrink: 0;
+  }
+  .card-icone svg { width: 100% !important; height: 100% !important; max-width: 36px; max-height: 36px;}
+  
+  .data{font-size:13px; font-weight:600; color:var(--cinza)}
+  .pill{font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:.4px; margin-top: 4px; display:inline-block;}
+  .pill.pendente{background:#fff3d6; color:#a35c00}
+  .pill.realizado{background:#e3f7ea; color:#0b7a3c}
+  .card h3{margin:6px 0 4px; font-size:17px; font-weight:700}
+  
+  .tags-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tag-equip { display: inline-block; background: #f0f4f8; color: #334155; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e8f0;}
+  .tag-valor { display: inline-block; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 6px; border: 1px solid #a7f3d0;}
+  
+  .card .desc{margin:0 0 8px; font-size:14px; color:#3c4757; line-height:1.45; background: #f8fafc; padding: 8px 10px; border-radius: 8px; border-left: 3px solid #cbd5e1; display: flex; align-items: center; gap: 8px;}
+  .card .desc .cause-icon { width: 20px !important; height: 20px !important; flex-shrink: 0; display: flex; align-items: center; justify-content: center;}
+  .card .desc .cause-icon svg { width: 20px !important; height: 20px !important; max-width: 20px; max-height: 20px;}
+  
+  .card .meta{margin:3px 0; font-size:13.5px; color:var(--cinza)}
+  .card .meta a{color:var(--azul); text-decoration:none; font-weight: 600;}
+  .atraso{display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; color:var(--perigo); background:#fdecea; padding:3px 9px; border-radius:999px}
+  
+  .card-acoes{display:flex; gap:6px; margin-top:12px; border-top:1px solid var(--borda); padding-top:10px}
+  .card-acoes button{
+    padding:10px 4px; border-radius:10px; border:1px solid var(--borda);
+    background:#f8fafc; font-size:13.5px; font-weight:700; color:#334155; transition: 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .card-acoes button:active{background:#e2e8f0; transform: scale(0.96);}
+  .btn-status { flex: 2; } .btn-icon { flex: 1; } 
+  .btn-excluir { color: var(--perigo) !important; background: #fdecea !important; border-color: #fdecea !important; }
+  
+  .vazio{text-align:center; padding:56px 20px; color:var(--cinza); font-size:14.5px; line-height:1.6}
+  
+  .fab{
+    position:fixed; right:18px; bottom:calc(20px + env(safe-area-inset-bottom));
+    width:62px; height:62px; border-radius:50%; border:0; background:var(--azul);
+    color:#fff; font-size:32px; line-height:1; box-shadow:0 8px 22px rgba(0,131,176,.45);
+    z-index:20; transition: 0.2s; animation: pulsar 2s infinite;
+  }
+  @keyframes pulsar { 0% { box-shadow: 0 0 0 0 rgba(0, 131, 176, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(0, 131, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 131, 176, 0); } }
+  .fab:active{transform:scale(.9); animation: none;}
+
+  .sheet{position:fixed; inset:0; background:rgba(12,18,28,.6); display:none; align-items:flex-end; z-index:50; backdrop-filter: blur(2px);}
+  .sheet.aberto{display:flex}
+  .sheet-conteudo{
+    background:#fff; width:100%; max-height:93vh; overflow-y:auto;
+    border-radius:22px 22px 0 0; padding:18px 16px calc(20px + env(safe-area-inset-bottom));
+    animation:subir .3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes subir{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .sheet-topo{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px}
+  .sheet-topo h2{margin:0; font-size:18px; color: var(--azul-esc);}
+  .fechar{border:0; background:#f1f4f9; width:36px; height:36px; border-radius:50%; font-size:16px; color:#5a6572}
+  
+  label{display:block; margin-bottom:12px; font-size:13px; font-weight:600; color:#44505f}
+  input,textarea,select{
+    width:100%; margin-top:6px; padding:12px 13px; border:1px solid var(--borda);
+    border-radius:11px; font-size:15.5px; font-family:inherit; background:#fbfcfe; color:var(--texto); outline:none; transition: 0.2s;
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--azul); background:#fff; box-shadow: 0 0 0 3px rgba(0,131,176,0.1);}
+  textarea{resize:vertical}
+  .linha{display:flex; gap:10px}
+  .linha label{flex:1}
+  .acoes{display:flex; gap:10px; margin-top:18px}
+  .btn{flex:1; padding:14px; border-radius:12px; border:0; font-size:15.5px; font-weight:700}
+  .btn.primario{background:var(--azul); color:#fff}
+  .btn.perigo{background:#fdecea; color:var(--perigo); display:none}
+  .btn.perigo.visivel{display:block}
+  
+  .input-group { position: relative; display: flex; align-items: center; width: 100%; }
+  .input-group input { padding-right: 40px; }
+  .input-icon-preview { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 24px !important; height: 24px !important; pointer-events: none; display: none; }
+  .input-icon-preview svg { width: 24px !important; height: 24px !important; max-width: 24px; max-height: 24px;}
+
+  #recibo-container { display: none; }
+  @media print {
+    body { visibility: hidden; background: #fff; }
+    #recibo-container { visibility: visible; display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 20px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #000; }
+    #recibo-container * { visibility: visible; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="loader-icon" style="font-size: 40px; margin-bottom: 10px;">❄️</div>
+    <h1>RSJ Refrigeração</h1>
+    <p style="font-size: 14px; color: #666; margin-bottom: 20px;">Acesso Restrito</p>
+    
+    <input type="email" id="login-email" placeholder="E-mail" required>
+    <input type="password" id="login-senha" placeholder="Senha" required>
+    
+    <div id="login-error"></div>
+    
+    <button onclick="fazerLogin()" id="btn-entrar">Entrar</button>
+    <button onclick="fazerCadastro()" class="secundario" id="btn-cadastrar">Criar Nova Conta</button>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="app-container">
+  <header>
+    <div class="header-info">
+      <div class="logo-container" onclick="document.getElementById('logo-input').click()">
+        <img id="logo-empresa" src="" alt="Logo" style="display:none;">
+        <span id="logo-fallback" class="logo-text-fallback">RSJ</span>
+      </div>
+      <input type="file" id="logo-input" accept="image/*" style="display: none;">
+      <div>
+        <h1>Refrigeração São José</h1>
+        <p id="resumo">Sincronizando...</p>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="fazerLogout()">Sair</button>
+  </header>
+
+  <main>
+    <div class="busca">
+      <input type="search" id="busca" placeholder="Buscar cliente, local ou serviço…">
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip ativo" data-filtro="todos">Todos</button>
+      <button class="chip" data-filtro="pendente">Pendentes</button>
+      <button class="chip" data-filtro="realizado">Realizados</button>
+    </div>
+    <div id="lista"></div>
+  </main>
+
+  <button class="fab" id="btnNovo" aria-label="Novo serviço">+</button>
+</div>
+
+<!-- LISTAS DE AUTOCOMPLETAR -->
+<datalist id="lista-equipamentos">
+  <option value="Geladeira"><option value="Ar-Condicionado"><option value="Freezer"><option value="Ilha de Bebidas">
+  <option value="Câmara Fria"><option value="Expositor / Refrigerador"><option value="Máquina de Gelo"><option value="Bebedouro">
+</datalist>
+<datalist id="lista-marcas">
+  <option value="Brastemp"><option value="Consul"><option value="Electrolux"><option value="Samsung">
+  <option value="LG"><option value="Panasonic"><option value="Philco"><option value="Continental">
+  <option value="Metalfrio"><option value="Midea"><option value="Gree"><option value="Elgin">
+  <option value="Daikin"><option value="Carrier"><option value="Springer"><option value="TCL"><option value="Agratto">
+</datalist>
+<datalist id="lista-causas">
+  <option value="Placa Eletrônica"><option value="Furo no Sistema"><option value="Serpentina Entupida"><option value="Sensor de Temperatura">
+  <option value="Compressor Travado"><option value="Ventilador / Motor"><option value="Vazamento de Gás"><option value="Termostato">
+  <option value="Capacitor"><option value="Borracha de Vedação"><option value="Entupimento de Dreno"><option value="Manutenção Preventiva">
+</datalist>
+
+<!-- MODAL DE SERVIÇO -->
+<div class="sheet" id="sheet">
+  <div class="sheet-conteudo">
+    <div class="sheet-topo">
+      <h2 id="tituloForm">Novo serviço</h2>
+      <button class="fechar" id="btnFechar" type="button">✕</button>
+    </div>
+    <form id="form">
+      <input type="hidden" id="f-id">
+      <div class="linha">
+        <label>Equipamento *
+          <div class="input-group">
+            <input id="f-equip" list="lista-equipamentos" required placeholder="Ex: Geladeira" oninput="atualizarPreview()">
+            <div id="preview-icone" class="input-icon-preview"></div>
+          </div>
+        </label>
+        <label>Marca
+          <input id="f-marca" list="lista-marcas" placeholder="Ex: Brastemp">
+        </label>
+      </div>
+      <label>Causa / Problema
+        <div class="input-group">
+          <input id="f-causa" list="lista-causas" placeholder="Selecione ou digite" oninput="atualizarPreviewCausa()">
+          <div id="preview-causa-icon" class="input-icon-preview"></div>
+        </div>
+      </label>
+      <label>Cliente *
+        <input id="f-cliente" required placeholder="Nome do cliente">
+      </label>
+      <label>Telefone
+        <input id="f-telefone" type="tel" inputmode="tel" placeholder="(00) 00000-0000">
+      </label>
+      <div class="linha">
+        <label>Data *
+          <input id="f-data" type="date" required>
+        </label>
+        <label>Hora
+          <input id="f-hora" type="time">
+        </label>
+      </div>
+      <label>Local / Endereço
+        <input id="f-local" placeholder="Rua, número, bairro">
+      </label>
+      <label>Observações
+        <textarea id="f-desc" rows="2" placeholder="Detalhes do serviço..."></textarea>
+      </label>
+      <div class="linha">
+        <label>Valor (R$)
+          <input id="f-valor" type="number" step="0.01" placeholder="Deixe em branco para preencher à mão">
+        </label>
+        <label>Status
+          <select id="f-status">
+            <option value="pendente">Pendente</option>
+            <option value="realizado">Realizado</option>
+          </select>
+        </label>
+      </div>
+      <div class="acoes">
+        <button type="button" class="btn perigo" id="btnExcluirForm">Excluir</button>
+        <button type="submit" class="btn primario">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="recibo-container"></div>
+
+<script>
+/* =========================================
+   CONFIGURAÇÃO DO SUPABASE E AUTENTICAÇÃO
+   ========================================= */
+const SUPABASE_URL = 'https://ypuevdhormsewnaeejhf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_FE--b3OJN9RSJxoPz6b5SQ_x_SnbBee';
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let usuarioLogado = null;
+
+// Verifica se o usuário já está logado ao abrir o app
+_supabase.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    usuarioLogado = session.user;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-container').style.display = 'block';
+    carregarServicos();
+    iniciarSincronizacaoTempoReal();
+  } else {
+    usuarioLogado = null;
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app-container').style.display = 'none';
+  }
+});
+
+async function fazerLogin() {
+  const email = document.getElementById('login-email').value;
+  const senha = document.getElementById('login-senha').value;
+  const btn = document.getElementById('btn-entrar');
+  const erroEl = document.getElementById('login-error');
+  
+  btn.textContent = 'Entrando...'; btn.disabled = true; erroEl.style.display = 'none';
+
+  const { error } = await _supabase.auth.signInWithPassword({ email, password: senha });
+
+  if (error) {
+    erroEl.textContent = 'Erro: ' + (error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message);
+    erroEl.style.display = 'block';
+    btn.textContent = 'Entrar'; btn.disabled = false;
+  } else {
+    btn.textContent = 'Entrar'; btn.disabled = false;
+  }
+}
+
+async function fazerCadastro() {
+  const email = document.getElementById('login-email').value;
+  const senha = document.getElementById('login-senha').value;
+  const btn = document.getElementById('btn-cadastrar');
+  const erroEl = document.getElementById('login-error');
+
+  if (!email || !senha) {
+    erroEl.textContent = 'Preencha e-mail e senha para cadastrar.'; erroEl.style.display = 'block'; return;
+  }
+
+  btn.textContent = 'Criando conta...'; btn.disabled = true; erroEl.style.display = 'none';
+
+  const { error } = await _supabase.auth.signUp({ email, password: senha });
+
+  if (error) {
+    erroEl.textContent = 'Erro: ' + error.message; erroEl.style.display = 'block';
+  } else {
+    alert('Conta criada com sucesso! Você já está logado.');
+  }
+  btn.textContent = 'Criar Nova Conta'; btn.disabled = false;
+}
+
+async function fazerLogout() {
+  await _supabase.auth.signOut();
+}
+
+/* =========================================
+   LÓGICA DO APP E BANCO DE DADOS (SUPABASE)
+   ========================================= */
+let servicos = [];
+let filtro = 'todos';
+let busca = '';
+
+const $ = s => document.querySelector(s);
+const lista = $('#lista');
+const sheet = $('#sheet');
+const form = $('#form');
+
+// --- LOGO (LocalStorage) ---
+const logoImgEl = document.getElementById('logo-empresa');
+const logoFallbackEl = document.getElementById('logo-fallback');
+document.getElementById('logo-input').addEventListener('change', function(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    const base64 = event.target.result;
+    localStorage.setItem('rsj_logo', base64);
+    logoImgEl.src = base64; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+function carregarLogoSalvo() {
+  const logoSalvo = localStorage.getItem('rsj_logo');
+  if (logoSalvo) { logoImgEl.src = logoSalvo; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none'; }
+}
+
+// --- BUSCAR DADOS DO SUPABASE ---
+async function carregarServicos() {
+  if (!usuarioLogado) return;
+  $('#resumo').textContent = 'Sincronizando...';
+  
+  const { data, error } = await _supabase
+    .from('servicos')
+    .select('*')
+    .order('data', { ascending: true })
+    .order('hora', { ascending: true });
+
+  if (error) {
+    console.error('Erro ao buscar dados:', error);
+    $('#resumo').textContent = 'Erro ao sincronizar.';
+    return;
+  }
+
+  servicos = data;
+  render();
+}
+
+// --- SINCRONIZAÇÃO EM TEMPO REAL ---
+function iniciarSincronizacaoTempoReal() {
+  _supabase
+    .channel('public:servicos')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, payload => {
+      console.log('Mudança detectada no banco!', payload);
+      carregarServicos(); // Recarrega a lista sempre que alguém criar/editar/apagar
+    })
+    .subscribe();
+}
+
+// --- RENDERIZAÇÃO DA TELA ---
+function render(){
+  const hoje = new Date().toISOString().split('T')[0];
+  
+  const pend = servicos.filter(s => s.status === 'pendente').length;
+  const doDia = servicos.filter(s => s.data === hoje && s.status === 'pendente').length;
+  $('#resumo').textContent = `${pend} pendente(s) • ${doDia} hoje • ${servicos.length} total`;
+
+  let dados = servicos.slice();
+  if (filtro !== 'todos') dados = dados.filter(s => s.status === filtro);
+  if (busca){
+    const t = busca.toLowerCase();
+    dados = dados.filter(s =>
+      [s.cliente, s.local, s.descricao, s.telefone, s.equipamento, s.marca, s.causa].some(v => (v||'').toLowerCase().includes(t))
+    );
+  }
+
+  if (!dados.length){
+    lista.innerHTML = `<div class="vazio">Nenhum serviço encontrado.</div>`;
+    return;
+  }
+
+  lista.innerHTML = dados.map(s => {
+    const atrasado = s.status === 'pendente' && s.data && s.data < hoje;
+    const iconeEquip = getEquipImage(s.equipamento);
+    const iconeCausa = s.causa ? getCauseImage(s.causa) : null;
+    const equipCompleto = [s.equipamento, s.marca].filter(Boolean).join(' - ');
+    const valorFormatado = s.valor ? `R$ ${parseFloat(s.valor).toFixed(2).replace('.', ',')}` : '';
+    
+    return `
+      <article class="card ${s.status}">
+        <div class="card-topo">
+          <div class="card-esq">
+            <div class="card-icone">${iconeEquip}</div>
+            <div>
+              <div class="data">📅 ${s.data ? s.data.split('-').reverse().join('/') : 'Sem data'}${s.hora ? ' • ' + s.hora.substring(0,5) : ''}</div>
+              <span class="pill ${s.status}">${s.status === 'pendente' ? 'Pendente' : 'Realizado'}</span>
+            </div>
+          </div>
+        </div>
+        
+        <h3>${esc(s.cliente)}</h3>
+        
+        <div class="tags-container">
+          ${equipCompleto ? `<span class="tag-equip">${esc(equipCompleto)}</span>` : ''}
+          ${valorFormatado ? `<span class="tag-valor">💰 ${valorFormatado}</span>` : ''}
+        </div>
+        
+        ${s.causa ? `
+          <p class="desc">
+            <div class="cause-icon">${iconeCausa}</div>
+            <div><b>Problema:</b> ${esc(s.causa)}</div>
+          </p>` : ''}
+        ${s.descricao ? `<p class="desc" style="background:transparent; padding:0; border:none; margin-top:4px;">${esc(s.descricao)}</p>` : ''}
+        
+        ${s.local ? `<p class="meta">📍 ${esc(s.local)}</p>` : ''}
+        ${s.telefone ? `<p class="meta">📞 <a href="tel:${esc(s.telefone)}">${esc(s.telefone)}</a></p>` : ''}
+        
+        ${atrasado ? `<span class="atraso">⚠️ Atrasado</span>` : ''}
+        
+        <div class="card-acoes">
+          <button class="btn-status" data-acao="status" data-id="${s.id}">${s.status === 'pendente' ? '✓ Concluir' : '↩ Reabrir'}</button>
+          <button class="btn-icon" data-acao="recibo" data-id="${s.id}" aria-label="Gerar Recibo">📄</button>
+          <button class="btn-icon" data-acao="editar" data-id="${s.id}" aria-label="Editar">✏️</button>
+          <button class="btn-icon btn-excluir" data-acao="excluir" data-id="${s.id}" aria-label="Excluir">🗑️</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+// --- FUNÇÕES DO MODAL (CRIAR / EDITAR) ---
+function abrirNovo(){
+  form.reset();
+  $('#f-id').value = '';
+  $('#f-data').value = new Date().toISOString().split('T')[0];
+  $('#f-status').value = 'pendente';
+  $('#tituloForm').textContent = 'Novo serviço';
+  $('#btnExcluirForm').classList.remove('visivel');
+  atualizarPreview(); atualizarPreviewCausa();
+  sheet.classList.add('aberto');
+}
+
+function abrirEdicao(id){
+  const s = servicos.find(x => x.id === id);
+  if (!s) return;
+  $('#f-id').value = s.id;
+  $('#f-equip').value = s.equipamento || '';
+  $('#f-marca').value = s.marca || '';
+  $('#f-causa').value = s.causa || '';
+  $('#f-cliente').value = s.cliente || '';
+  $('#f-telefone').value = s.telefone || '';
+  $('#f-data').value = s.data || '';
+  $('#f-hora').value = s.hora || '';
+  $('#f-local').value = s.local || '';
+  $('#f-desc').value = s.descricao || '';
+  $('#f-valor').value = s.valor || '';
+  $('#f-status').value = s.status || 'pendente';
+  $('#tituloForm').textContent = 'Editar serviço';
+  $('#btnExcluirForm').classList.add('visivel');
+  atualizarPreview(); atualizarPreviewCausa();
+  sheet.classList.add('aberto');
+}
+function fechar(){ sheet.classList.remove('aberto'); }
+
+// --- ENVIO DO FORMULÁRIO PARA O SUPABASE ---
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!usuarioLogado) return;
+
+  const dados = {
+    equipamento: $('#f-equip').value.trim(),
+    marca:    $('#f-marca').value.trim(),
+    causa:    $('#f-causa').value.trim(),
+    cliente:  $('#f-cliente').value.trim(),
+    telefone: $('#f-telefone').value.trim(),
+    data:     $('#f-data').value,
+    hora:     $('#f-hora').value,
+    local:    $('#f-local').value.trim(),
+    descricao:$('#f-desc').value.trim(),
+    valor:    $('#f-valor').value ? parseFloat($('#f-valor').value) : null,
+    status:   $('#f-status').value
+  };
+  if (!dados.cliente || !dados.data) return;
+
+  const btnSalvar = form.querySelector('button[type="submit"]');
+  btnSalvar.textContent = 'Salvando...'; btnSalvar.disabled = true;
+
+  const id = $('#f-id').value;
+  let error;
+
+  if (id) {
+    // Atualizar existente
+    const res = await _supabase.from('servicos').update(dados).eq('id', id);
+    error = res.error;
+  } else {
+    // Criar novo
+    dados.user_id = usuarioLogado.id;
+    const res = await _supabase.from('servicos').insert([dados]);
+    error = res.error;
+  }
+
+  btnSalvar.textContent = 'Salvar'; btnSalvar.disabled = false;
+
+  if (error) {
+    alert('Erro ao salvar: ' + error.message);
+  } else {
+    fechar(); // O real-time vai cuidar de atualizar a tela
+  }
+});
+
+// --- AÇÕES DOS CARTÕES (CONCLUIR, EXCLUIR, RECIBO) ---
+lista.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-acao]');
+  if (!b) return;
+  const id = b.dataset.id;
+  
+  if (b.dataset.acao === 'editar') return abrirEdicao(id);
+  if (b.dataset.acao === 'recibo') return gerarRecibo(id);
+  
+  if (b.dataset.acao === 'status'){
+    const s = servicos.find(x => x.id === id);
+    if (!s) return;
+    const novoStatus = s.status === 'pendente' ? 'realizado' : 'pendente';
+    b.textContent = '...';
+    await _supabase.from('servicos').update({ status: novoStatus }).eq('id', id);
+    // O real-time atualiza a tela
+  }
+  
+  if (b.dataset.acao === 'excluir'){
+    if(confirm('Tem certeza que deseja excluir este serviço?')) {
+      await _supabase.from('servicos').delete().eq('id', id);
+      // O real-time atualiza a tela
+    }
+  }
+});
+
+// --- BOTÃO DE EXCLUIR DENTRO DO FORMULÁRIO ---
+$('#btnExcluirForm').addEventListener('click', async () => {
+  const id = $('#f-id').value;
+  if (!id) return;
+  if (!confirm('Excluir este serviço?')) return;
+  
+  await _supabase.from('servicos').delete().eq('id', id);
+  fechar();
+});
+
+// --- OUTROS EVENTOS DA TELA ---
+$('#btnNovo').addEventListener('click', abrirNovo);
+$('#btnFechar').addEventListener('click', fechar);
+sheet.addEventListener('click', e => { if (e.target === sheet) fechar(); });
+
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  filtro = b.dataset.filtro;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('ativo', c === b));
+  render();
+});
+
+$('#busca').addEventListener('input', e => {
+  busca = e.target.value.trim();
+  render();
+});
+
+function atualizarPreview() {
+  const equip = $('#f-equip').value;
+  const preview = $('#preview-icone');
+  if (equip) { preview.innerHTML = getEquipImage(equip); preview.style.display = 'block'; } 
+  else { preview.style.display = 'none'; }
+}
+function atualizarPreviewCausa() {
+  const causa = $('#f-causa').value;
+  const preview = $('#preview-causa-icon');
+  if (causa) { preview.innerHTML = getCauseImage(causa); preview.style.display = 'block'; } 
+  else { preview.style.display = 'none'; }
+}
+
+function uid(){ return ''; } // Não usamos mais IDs gerados localmente
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* =========================================
+   FUNÇÃO DE RECIBO
+   ========================================= */
+function gerarRecibo(id) {
+  const s = servicos.find(x => x.id === id);
+  if (!s) return;
+
+  const logoSalvo = localStorage.getItem('rsj_logo') || '';
+  const valorFormatado = s.valor ? `R$ ${parseFloat(s.valor).toFixed(2).replace('.', ',')}` : 'R$ ____________';
+  const dataFormatada = s.data ? s.data.split('-').reverse().join('/') : '___/___/___';
+  const numRecibo = s.id.substring(0, 6).toUpperCase(); 
+
+  const reciboHTML = `
+    <div style="max-width: 800px; margin: 0 auto; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; line-height: 1.6;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 20px;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          ${logoSalvo ? `<img src="${logoSalvo}" style="max-height: 80px; max-width: 150px; object-fit: contain;" alt="Logo">` : ''}
+          <div>
+            <h1 style="margin: 0; color: #000; font-size: 20px;">REFRIGERAÇÃO SÃO JOSÉ</h1>
+            <p style="margin: 0; font-size: 12px; color: #555;">CNPJ: 00.000.000/0001-00</p>
+            <p style="margin: 0; font-size: 12px; color: #555;">Telefone: (11) 99999-9999</p>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <h2 style="margin: 0; font-size: 18px; color: #000;">RECIBO</h2>
+          <p style="margin: 0; font-size: 14px; font-weight: bold;">Nº ${numRecibo}</p>
+        </div>
+      </div>
+      <div style="margin-bottom: 25px; font-size: 15px;">
+        <p style="margin-bottom: 15px;">Recebi de <strong>${esc(s.cliente)}</strong>, a quantia de <strong>${valorFormatado}</strong>, referente ao serviço de manutenção em <strong>${esc(s.equipamento)} ${s.marca ? '- ' + esc(s.marca) : ''}</strong>.</p>
+        <p style="margin-bottom: 10px;"><strong>Descrição do Serviço:</strong><br> ${esc(s.causa || 'Manutenção geral')}</p>
+        ${s.descricao ? `<p style="margin-bottom: 10px;"><strong>Observações:</strong><br> ${esc(s.descricao)}</p>` : ''}
+        <p style="margin-bottom: 10px;"><strong>Data do Serviço:</strong> ${dataFormatada}</p>
+        <p style="margin-bottom: 10px;"><strong>Local do Serviço:</strong> ${esc(s.local || 'Não informado')}</p>
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 15px; border-radius: 8px; text-align: center; margin: 30px 0;">
+        <h3 style="margin: 0; font-size: 22px; color: #000;">Valor Total: ${valorFormatado}</h3>
+      </div>
+      <div style="margin-top: 60px; text-align: center;">
+        <div style="border-top: 1px solid #000; width: 300px; margin: 0 auto; padding-top: 10px;">
+          <p style="margin: 0; font-size: 14px;">Assinatura do Cliente</p>
+        </div>
+        <p style="margin-top: 5px; font-size: 12px; color: #666;">${esc(s.cliente)}</p>
+      </div>
+      <p style="text-align: center; margin-top: 50px; font-size: 12px; color: #888; font-style: italic;">
+        Este recibo comprova a prestação do serviço. Obrigado pela preferência!
+      </p>
+    </div>
+  `;
+
+  const container = document.getElementById('recibo-container');
+  container.innerHTML = reciboHTML;
+  setTimeout(() => { window.print(); }, 100);
+}
+
+/* =========================================
+   ILUSTRAÇÕES (SVG)
+   ========================================= */
+const SVGS = {
+  geladeira: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="8" width="32" height="48" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><rect x="16" y="8" width="32" height="20" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><path d="M36 16v4" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><path d="M36 36v10" stroke="#64748B" stroke-width="3" stroke-linecap="round"/></svg>`,
+  ar: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="16" width="48" height="20" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="12" y="28" width="40" height="4" rx="2" fill="#E2E8F0"/><path d="M20 40 Q 24 48 20 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M32 40 Q 36 48 32 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M44 40 Q 48 48 44 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/></svg>`,
+  freezer: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="24" width="48" height="24" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="8" y="24" width="48" height="8" rx="4" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="2"/><path d="M16 48v6M48 48v6" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/><path d="M24 12l4 4-4 4M40 12l-4 4 4 4" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/></svg>`,
+  ilha: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="24" width="48" height="24" rx="4" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/><rect x="8" y="24" width="48" height="6" fill="#94A3B8"/><path d="M16 48v6M48 48v6" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="36" r="6" fill="#38BDF8"/></svg>`,
+  camara: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="48" height="48" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="16" y="16" width="32" height="40" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><circle cx="40" cy="36" r="4" fill="#38BDF8"/><path d="M28 36h8" stroke="#64748B" stroke-width="2"/></svg>`,
+  gelo: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="16" width="48" height="32" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><path d="M24 24h16v16H24z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/><path d="M32 32h.01M32 32h.01M32 32h.01" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/></svg>`,
+  bebedouro: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="16" width="32" height="40" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><path d="M16 24h32" stroke="#CBD5E1" stroke-width="2"/><circle cx="32" cy="36" r="4" fill="#38BDF8"/><path d="M28 44h8" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/></svg>`,
+  default: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="8" width="32" height="48" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><path d="M32 24v16M24 32h16" stroke="#64748B" stroke-width="2"/></svg>`,
+  placa: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="48" height="48" rx="4" fill="#22C55E" stroke="#166534" stroke-width="2"/><rect x="20" y="20" width="24" height="24" rx="2" fill="#FDE047" stroke="#A16207" stroke-width="2"/><path d="M16 16h8M16 24h8M16 32h8M40 16h8M40 24h8M40 32h8" stroke="#86EFAC" stroke-width="2" stroke-linecap="round"/></svg>`,
+  furo: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="24" width="48" height="16" rx="4" fill="#94A3B8" stroke="#64748B" stroke-width="2"/><circle cx="32" cy="32" r="5" fill="#1E293B"/><path d="M32 37v8" stroke="#EF4444" stroke-width="3"/><circle cx="32" cy="52" r="5" fill="#EF4444"/></svg>`,
+  serpentina: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 16h32M16 32h32M16 48h32" stroke="#D97706" stroke-width="6" stroke-linecap="round"/><path d="M24 16v32M40 16v32" stroke="#B45309" stroke-width="6" stroke-linecap="round"/></svg>`,
+  sensor: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="28" y="8" width="8" height="32" rx="4" fill="#CBD5E1" stroke="#94A3B8" stroke-width="2"/><circle cx="32" cy="44" r="12" fill="#EF4444" stroke="#B91C1C" stroke-width="2"/><path d="M32 20v16" stroke="#64748B" stroke-width="2" stroke-linecap="round"/></svg>`,
+  compressor: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="20" width="32" height="28" rx="8" fill="#334155" stroke="#1E293B" stroke-width="2"/><path d="M20 48v8M44 48v8" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/><path d="M28 12v8M36 12v8" stroke="#64748B" stroke-width="4" stroke-linecap="round"/></svg>`,
+  ventilador: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="24" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="#38BDF8"/><path d="M32 24V12M32 40v12M24 32H12M40 32h12" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/></svg>`,
+  gas: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="16" width="24" height="36" rx="6" fill="#EF4444" stroke="#B91C1C" stroke-width="2"/><path d="M28 16v-4h8v4" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><rect x="24" y="24" width="16" height="6" fill="#FCA5A5" rx="3"/></svg>`,
+  default_cause: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="24" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/><path d="M32 20v16M32 42v2" stroke="#64748B" stroke-width="4" stroke-linecap="round"/></svg>`
+};
+
+function getEquipImage(equip) {
+  if (!equip) return SVGS.default;
+  equip = equip.toLowerCase();
+  if (equip.includes('geladeira') || equip.includes('refrigerador') || equip.includes('expositor')) return SVGS.geladeira;
+  if (equip.includes('ar') || equip.includes('split')) return SVGS.ar;
+  if (equip.includes('freezer')) return SVGS.freezer;
+  if (equip.includes('ilha') || equip.includes('chopp') || equip.includes('bebida')) return SVGS.ilha;
+  if (equip.includes('câmara') || equip.includes('camara')) return SVGS.camara;
+  if (equip.includes('gelo')) return SVGS.gelo;
+  if (equip.includes('bebedouro')) return SVGS.bebedouro;
+  return SVGS.default;
+}
+
+function getCauseImage(causa) {
+  if (!causa) return SVGS.default_cause;
+  causa = causa.toLowerCase();
+  if (causa.includes('placa')) return SVGS.placa;
+  if (causa.includes('furo') || causa.includes('vazamento')) return SVGS.furo;
+  if (causa.includes('serpentina')) return SVGS.serpentina;
+  if (causa.includes('sensor') || causa.includes('termostato')) return SVGS.sensor;
+  if (causa.includes('compressor')) return SVGS.compressor;
+  if (causa.includes('ventilador') || causa.includes('motor')) return SVGS.ventilador;
+  if (causa.includes('gás') || causa.includes('gas')) return SVGS.gas;
+  return SVGS.default_cause;
+}
+
+// Inicializa o logo
+carregarLogoSalvo();
+</script>
+</body>
+</html>
