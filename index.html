@@ -173,6 +173,16 @@
   .btn-qtd:active { background: #e2e8f0; }
   .qtd-atual { font-size: 18px; font-weight: 800; color: var(--texto); min-width: 30px; text-align: center; }
 
+  /* --- CARDS DE PREÇOS --- */
+  .card-preco {
+    background:var(--card); border-radius:var(--raio); padding:14px;
+    margin-bottom:10px; display: flex; justify-content: space-between; align-items: center;
+    box-shadow:0 2px 6px rgba(16,24,40,.06); border-left: 5px solid #8b5cf6;
+  }
+  .card-preco h3 { margin: 0 0 4px 0; font-size: 16px; color: #4c1d95;}
+  .card-preco .preco-tag { font-size: 18px; font-weight: 900; color: var(--ok); }
+  .btn-icon-transp { border:none; background:transparent; font-size:18px; cursor:pointer; }
+
   /* --- MENU INFERIOR (ABAS) --- */
   .bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
@@ -181,7 +191,7 @@
   }
   .nav-item {
     flex: 1; padding: 14px 0; text-align: center; border: 0; background: transparent;
-    font-size: 13px; font-weight: 700; color: var(--cinza); cursor: pointer;
+    font-size: 12px; font-weight: 700; color: var(--cinza); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 4px;
   }
   .nav-item.ativo { color: var(--azul); border-top: 3px solid var(--azul); }
@@ -330,6 +340,14 @@
       </div>
       <div id="lista-estoque"></div>
     </div>
+
+    <!-- CONTAINER DE PREÇOS -->
+    <div id="tab-precos" style="display: none;">
+      <div class="busca" style="margin-bottom: 14px;">
+        <input type="search" id="busca-precos" placeholder="Buscar serviço…">
+      </div>
+      <div id="lista-precos"></div>
+    </div>
   </main>
 
   <!-- MENU INFERIOR -->
@@ -341,6 +359,10 @@
     <button class="nav-item" onclick="mudarAba('estoque')" id="nav-estoque">
       <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
       Estoque
+    </button>
+    <button class="nav-item" onclick="mudarAba('precos')" id="nav-precos">
+      <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+      Preços
     </button>
   </nav>
 
@@ -501,6 +523,29 @@
   </div>
 </div>
 
+<!-- MODAL DE PREÇO -->
+<div class="sheet" id="sheet-preco">
+  <div class="sheet-conteudo">
+    <div class="sheet-topo">
+      <h2 id="tituloPreco">Novo Preço</h2>
+      <button class="fechar" onclick="fecharPreco()" type="button">✕</button>
+    </div>
+    <form id="form-preco">
+      <input type="hidden" id="p-id">
+      <label>Nome do Serviço *
+        <input type="text" id="p-nome" required placeholder="Ex: Lavagem de Ar Condicionado" autocomplete="off">
+      </label>
+      <label>Preço (R$) *
+        <input type="number" id="p-valor" step="0.01" required placeholder="0,00">
+      </label>
+      <div class="acoes">
+        <button type="button" class="btn perigo" id="btnExcluirPreco" style="display: none;">Excluir</button>
+        <button type="submit" class="btn primario">Salvar Preço</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="recibo-container"></div>
 
 <script>
@@ -516,7 +561,6 @@ let sistemaConfigurado = localStorage.getItem('rsj_configured') === 'true';
 let abaAtual = 'servicos';
 let fotoBase64Temporaria = null;
 
-// LISTAS PARA O AUTOCOMPLETE CUSTOMIZADO
 const LISTAS = {
   equipamentos: ["Geladeira", "Ar-Condicionado", "Freezer", "Ilha de Bebidas", "Câmara Fria", "Expositor / Refrigerador", "Máquina de Gelo", "Bebedouro"],
   marcas: ["Brastemp", "Consul", "Electrolux", "Samsung", "LG", "Panasonic", "Philco", "Continental", "Metalfrio", "Midea", "Gree", "Elgin", "Daikin", "Carrier", "Springer", "TCL", "Agratto"],
@@ -524,7 +568,6 @@ const LISTAS = {
   pecas: ["Gás R134a", "Gás R600a", "Gás R410a", "Gás R22", "Compressor", "Ventilador Evaporador", "Ventilador Condensador", "Placa Eletrônica", "Sensor de Temperatura", "Termostato", "Relé", "Capacitor", "Filtro Secador", "Serpentina", "Borracha de Vedação", "Timer / Temporizador"]
 };
 
-// --- INICIALIZAÇÃO DO APP ---
 window.addEventListener('load', async () => {
   configurarAutocomplete('f-equip', LISTAS.equipamentos, 'sug-est-0');
   configurarAutocomplete('f-marca', LISTAS.marcas, 'sug-mar');
@@ -547,7 +590,6 @@ window.addEventListener('load', async () => {
   }
 });
 
-// FUNÇÃO DO AUTOCOMPLETE CUSTOMIZADO
 function configurarAutocomplete(inputId, lista, containerId) {
   const input = document.getElementById(inputId);
   const container = document.getElementById(containerId);
@@ -597,6 +639,7 @@ function mostrarApp() {
   
   carregarServicos();
   carregarEstoque();
+  carregarPrecos();
   iniciarSincronizacaoTempoReal();
 }
 
@@ -729,31 +772,32 @@ async function salvarConfiguracoes() {
    ========================================= */
 function mudarAba(aba) {
   abaAtual = aba;
-  const tabServicos = document.getElementById('tab-servicos');
-  const tabEstoque = document.getElementById('tab-estoque');
-  const navServicos = document.getElementById('nav-servicos');
-  const navEstoque = document.getElementById('nav-estoque');
+  const tabs = ['servicos', 'estoque', 'precos'];
+  const navs = ['nav-servicos', 'nav-estoque', 'nav-precos'];
   const fab = document.getElementById('btnNovo');
 
+  tabs.forEach(t => {
+    document.getElementById('tab-' + t).style.display = (t === aba) ? 'block' : 'none';
+  });
+
+  navs.forEach(n => {
+    document.getElementById(n).classList.toggle('ativo', n === 'nav-' + aba);
+  });
+
   if (aba === 'servicos') {
-    tabServicos.style.display = 'block';
-    tabEstoque.style.display = 'none';
-    navServicos.classList.add('ativo');
-    navEstoque.classList.remove('ativo');
     fab.onclick = abrirNovo;
     document.getElementById('resumo').textContent = "Agenda de Serviços";
-  } else {
-    tabServicos.style.display = 'none';
-    tabEstoque.style.display = 'block';
-    navServicos.classList.remove('ativo');
-    navEstoque.classList.add('ativo');
+  } else if (aba === 'estoque') {
     fab.onclick = abrirNovoEstoque;
     document.getElementById('resumo').textContent = "Controle de Estoque";
+  } else {
+    fab.onclick = abrirNovoPreco;
+    document.getElementById('resumo').textContent = "Tabela de Preços";
   }
 }
 
 /* =========================================
-   LÓGICA DE SERVIÇOS E FOTOS
+   LÓGICA DE SERVIÇOS
    ========================================= */
 let servicos = [];
 let filtro = 'todos';
@@ -1134,6 +1178,115 @@ document.getElementById('btnExcluirEstoque').addEventListener('click', async () 
 });
 
 /* =========================================
+   LÓGICA DE PREÇOS
+   ========================================= */
+let precos = [];
+const sheetPreco = $('#sheet-preco');
+
+function carregarPrecos() {
+  if (!usuarioLogado) return;
+  
+  _supabase.from('tabela_precos').select('*').order('servico', { ascending: true })
+    .then(({ data, error }) => {
+      if (error) { console.error(error); return; }
+      precos = data;
+      renderPrecos();
+    });
+}
+
+function renderPrecos() {
+  const termoBusca = document.getElementById('busca-precos').value.toLowerCase();
+  let dados = precos.slice();
+  
+  if (termoBusca) {
+    dados = dados.filter(p => (p.servico||'').toLowerCase().includes(termoBusca));
+  }
+
+  if (!dados.length) {
+    listaPrecos.innerHTML = `<div class="vazio">Nenhum preço cadastrado.</div>`;
+    return;
+  }
+
+  listaPrecos.innerHTML = dados.map(p => {
+    return `
+      <article class="card-preco">
+        <div>
+          <h3>${esc(p.servico)}</h3>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span class="preco-tag">R$ ${parseFloat(p.preco).toFixed(2).replace('.', ',')}</span>
+          <button class="btn-icon-transp" onclick="abrirEdicaoPreco('${p.id}')">✏️</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function abrirNovoPreco() {
+  if (!usuarioLogado) return alert('Você precisa criar a conta no menu ⚙️ antes.');
+  
+  document.getElementById('form-preco').reset();
+  document.getElementById('p-id').value = '';
+  document.getElementById('tituloPreco').textContent = 'Novo Preço';
+  document.getElementById('btnExcluirPreco').style.display = 'none';
+  sheetPreco.classList.add('aberto');
+}
+
+function abrirEdicaoPreco(id) {
+  const p = precos.find(x => x.id === id);
+  if (!p) return;
+  
+  document.getElementById('p-id').value = p.id;
+  document.getElementById('p-nome').value = p.servico || '';
+  document.getElementById('p-valor').value = p.preco || '';
+  
+  document.getElementById('tituloPreco').textContent = 'Editar Preço';
+  document.getElementById('btnExcluirPreco').style.display = 'block';
+  sheetPreco.classList.add('aberto');
+}
+
+function fecharPreco() { sheetPreco.classList.remove('aberto'); }
+
+document.getElementById('form-preco').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!usuarioLogado) return;
+
+  const dados = {
+    servico: document.getElementById('p-nome').value.trim(),
+    preco: parseFloat(document.getElementById('p-valor').value)
+  };
+  if (!dados.servico || isNaN(dados.preco)) return;
+
+  const btn = ev.target.querySelector('button[type="submit"]');
+  btn.textContent = 'Salvando...'; btn.disabled = true;
+
+  const id = document.getElementById('p-id').value;
+  let error;
+
+  if (id) {
+    const res = await _supabase.from('tabela_precos').update(dados).eq('id', id);
+    error = res.error;
+  } else {
+    dados.user_id = usuarioLogado.id;
+    const res = await _supabase.from('tabela_precos').insert([dados]);
+    error = res.error;
+  }
+
+  btn.textContent = 'Salvar Preço'; btn.disabled = false;
+
+  if (error) alert('Erro ao salvar: ' + error.message); 
+  else fecharPreco();
+});
+
+document.getElementById('btnExcluirPreco').addEventListener('click', async () => {
+  const id = document.getElementById('p-id').value;
+  if (!id) return;
+  if (!confirm('Excluir este preço da tabela?')) return;
+  await _supabase.from('tabela_precos').delete().eq('id', id);
+  fecharPreco();
+});
+
+/* =========================================
    OUTROS EVENTOS E UTILITÁRIOS
    ========================================= */
 document.getElementById('chips-servicos').addEventListener('click', e => {
@@ -1146,10 +1299,12 @@ document.getElementById('chips-servicos').addEventListener('click', e => {
 
 document.getElementById('busca-servicos').addEventListener('input', renderServicos);
 document.getElementById('busca-estoque').addEventListener('input', renderEstoque);
+document.getElementById('busca-precos').addEventListener('input', renderPrecos);
 
 document.getElementById('btnFechar').addEventListener('click', fecharServico);
 sheetServico.addEventListener('click', e => { if (e.target === sheetServico) fecharServico(); });
 sheetEstoque.addEventListener('click', e => { if (e.target === sheetEstoque) fecharEstoque(); });
+sheetPreco.addEventListener('click', e => { if (e.target === sheetPreco) fecharPreco(); });
 
 function atualizarPreview() {
   const equip = $('#f-equip').value;
@@ -1171,6 +1326,7 @@ function iniciarSincronizacaoTempoReal() {
   realtimeChannel = _supabase.channel('public:all')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, () => carregarServicos())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'estoque' }, () => carregarEstoque())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tabela_precos' }, () => carregarPrecos())
     .subscribe();
 }
 
@@ -1246,7 +1402,6 @@ function carregarLogoSalvo() {
   if (logoSalvo) { logoImgEl.src = logoSalvo; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none'; }
 }
 
-// SVGS (Ilustrações)
 const SVGS = {
   geladeira: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="8" width="32" height="48" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><rect x="16" y="8" width="32" height="20" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><path d="M36 16v4" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><path d="M36 36v10" stroke="#64748B" stroke-width="3" stroke-linecap="round"/></svg>`,
   ar: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="16" width="48" height="20" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="12" y="28" width="40" height="4" rx="2" fill="#E2E8F0"/><path d="M20 40 Q 24 48 20 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M32 40 Q 36 48 32 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M44 40 Q 48 48 44 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/></svg>`,
