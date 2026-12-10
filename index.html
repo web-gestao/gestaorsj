@@ -25,7 +25,7 @@
   /* --- TELA DE LOGIN --- */
   #login-screen {
     position: fixed; inset: 0; background: linear-gradient(135deg, var(--azul), var(--azul-esc));
-    z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+    z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
   }
   .login-box {
     background: #fff; padding: 30px 20px; border-radius: 20px; width: 100%; max-width: 400px;
@@ -37,8 +37,13 @@
     width: 100%; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 700;
     background: var(--azul); color: #fff; margin-bottom: 10px; cursor: pointer;
   }
-  .login-box button.secundario { background: #e2e8f0; color: #334155; }
   #login-error { color: var(--perigo); font-size: 13px; margin-bottom: 10px; display: none; }
+
+  /* --- BANNER DE AVISO --- */
+  #banner-setup {
+    display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; 
+    padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; text-align: center;
+  }
 
   /* --- APP PRINCIPAL --- */
   #app-container { display: none; } 
@@ -194,13 +199,12 @@
     <h1>RSJ Refrigeração</h1>
     <p style="font-size: 14px; color: #666; margin-bottom: 20px;">Acesso Restrito</p>
     
-    <input type="text" id="login-user" placeholder="Nome de Usuário" required autocomplete="username">
-    <input type="password" id="login-senha" placeholder="Senha" required autocomplete="current-password">
+    <input type="text" id="login-user" placeholder="Nome de Usuário" autocomplete="username">
+    <input type="password" id="login-senha" placeholder="Senha" autocomplete="current-password">
     
     <div id="login-error"></div>
     
-    <button onclick="fazerLogin()" id="btn-entrar">Entrar</button>
-    <button onclick="fazerPrimeiroAcesso()" class="secundario" id="btn-cadastrar">Primeiro Acesso (Criar Conta)</button>
+    <button onclick="fazerLogin()" id="btn-entrar">Entrar no Sistema</button>
   </div>
 </div>
 
@@ -215,16 +219,21 @@
       <input type="file" id="logo-input" accept="image/*" style="display: none;">
       <div>
         <h1>Refrigeração São José</h1>
-        <p id="resumo">Sincronizando...</p>
+        <p id="resumo">Carregando...</p>
       </div>
     </div>
     <div class="header-btns">
       <button class="btn-header" onclick="abrirConfiguracoes()">⚙️</button>
-      <button class="btn-header" onclick="fazerLogout()">Sair</button>
+      <button class="btn-header" onclick="fazerLogout()" id="btn-sair" style="display: none;">Sair</button>
     </div>
   </header>
 
   <main>
+    <!-- AVISO SE NÃO ESTIVER CONFIGURADO -->
+    <div id="banner-setup">
+      ⚠️ Login não configurado. Vá em <b>⚙️ (canto superior)</b> para criar seu usuário e ativar a sincronização.
+    </div>
+
     <div class="busca">
       <input type="search" id="busca" placeholder="Buscar cliente, local ou serviço…">
     </div>
@@ -243,21 +252,35 @@
 <div class="sheet" id="sheet-config">
   <div class="sheet-conteudo">
     <div class="sheet-topo">
-      <h2>Configurações de Conta</h2>
+      <h2>Configurações</h2>
       <button class="fechar" onclick="fecharConfiguracoes()" type="button">✕</button>
     </div>
-    <div style="font-size: 13px; color: #666; margin-bottom: 15px;">
-      Usuário atual: <strong id="config-usuario-atual">...</strong>
+    
+    <!-- Bloco de Criação Inicial -->
+    <div id="config-setup" style="display: none;">
+      <p style="color:#b91c1c; font-size:13px; margin-bottom:10px;"><b>Atenção:</b> Crie o usuário mestre para ativar a sincronização entre os celulares.</p>
+      <label>Nome de Usuário (ex: admin)
+        <input type="text" id="setup-user" placeholder="Usuário mestre">
+      </label>
+      <label>Senha
+        <input type="password" id="setup-senha" placeholder="Mínimo 6 caracteres">
+      </label>
+      <button onclick="criarContaMestre()" class="btn primario" style="width: 100%; margin-top: 10px;">Criar Conta e Ativar</button>
     </div>
-    
-    <label>Novo Nome de Usuário (deixe em branco para não alterar)
-      <input type="text" id="config-novo-user" placeholder="Ex: joao.silva">
-    </label>
-    <label>Nova Senha (deixe em branco para não alterar)
-      <input type="password" id="config-nova-senha" placeholder="Mínimo 6 caracteres">
-    </label>
-    
-    <button onclick="salvarConfiguracoes()" class="btn primario" style="width: 100%; margin-top: 10px;">Salvar Alterações</button>
+
+    <!-- Bloco de Alteração (Quando logado) -->
+    <div id="config-edit" style="display: none;">
+      <div style="font-size: 13px; color: #666; margin-bottom: 15px;">
+        Usuário atual: <strong id="config-usuario-atual">...</strong>
+      </div>
+      <label>Novo Nome de Usuário (deixe em branco para não alterar)
+        <input type="text" id="config-novo-user" placeholder="Ex: joao.silva">
+      </label>
+      <label>Nova Senha (deixe em branco para não alterar)
+        <input type="password" id="config-nova-senha" placeholder="Mínimo 6 caracteres">
+      </label>
+      <button onclick="salvarConfiguracoes()" class="btn primario" style="width: 100%; margin-top: 10px;">Salvar Alterações</button>
+    </div>
   </div>
 </div>
 
@@ -346,37 +369,93 @@
 
 <script>
 /* =========================================
-   CONFIGURAÇÃO DO SUPABASE E AUTENTICAÇÃO
+   CONFIGURAÇÃO DO SUPABASE E LÓGICA DE ESTADO
    ========================================= */
 const SUPABASE_URL = 'https://ypuevdhormsewnaeejhf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_FE--b3OJN9RSJxoPz6b5SQ_x_SnbBee';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuarioLogado = null;
+let sistemaConfigurado = localStorage.getItem('rsj_configured') === 'true';
 
-// Verifica a sessão ao abrir o app
-_supabase.auth.onAuthStateChange((event, session) => {
-  if (session) {
-    usuarioLogado = session.user;
+// --- INICIALIZAÇÃO DO APP ---
+window.addEventListener('load', async () => {
+  if (sistemaConfigurado) {
+    const { data: { session } } = await _supabase.auth.getSession();
+    if (session) {
+      usuarioLogado = session.user;
+      mostrarApp();
+    } else {
+      mostrarLogin();
+    }
+  } else {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-container').style.display = 'block';
-    document.getElementById('config-usuario-atual').textContent = usuarioLogado.email.split('@')[0];
-    carregarServicos();
-    iniciarSincronizacaoTempoReal();
-  } else {
-    usuarioLogado = null;
-    document.getElementById('login-screen').style.display = 'flex';
-    document.getElementById('app-container').style.display = 'none';
+    document.getElementById('banner-setup').style.display = 'block';
+    document.getElementById('btn-sair').style.display = 'none';
   }
 });
 
+function mostrarApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-container').style.display = 'block';
+  document.getElementById('banner-setup').style.display = 'none';
+  document.getElementById('btn-sair').style.display = 'block';
+  
+  if (usuarioLogado) {
+     document.getElementById('config-usuario-atual').textContent = usuarioLogado.email.split('@')[0];
+  }
+  
+  carregarServicos();
+  iniciarSincronizacaoTempoReal();
+}
+
+function mostrarLogin() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app-container').style.display = 'none';
+}
+
 // Como o Supabase usa e-mail por padrão, nós enganamos ele com "@rsj.local"
 function formatarEmail(user) {
-  // Remove espaços e deixa tudo minúsculo. Se já for um email, mantém.
   let nomeLimpo = user.trim().toLowerCase().replace(/\s+/g, '');
   return nomeLimpo.includes('@') ? nomeLimpo : nomeLimpo + '@rsj.local';
 }
 
+// --- CRIAR CONTA MESTRE (Primeira Vez) ---
+async function criarContaMestre() {
+  const user = document.getElementById('setup-user').value.trim();
+  const senha = document.getElementById('setup-senha').value;
+
+  if (!user || !senha) return alert('Preencha usuário e senha.');
+  if (senha.length < 6) return alert('A senha deve ter no mínimo 6 caracteres.');
+  if (user.includes('@')) return alert('Digite apenas o nome de usuário, sem @.');
+
+  const btn = document.querySelector('#config-setup button');
+  btn.textContent = 'Criando...'; btn.disabled = true;
+
+  const emailFake = formatarEmail(user);
+
+  const { data, error } = await _supabase.auth.signUp({ email: emailFake, password: senha });
+
+  if (error) {
+    btn.textContent = 'Criar Conta e Ativar'; btn.disabled = false;
+    if (error.status === 429) {
+      alert('Limite de tentativas excedido no servidor. Aguarde 1 minuto e tente novamente.');
+    } else if (error.message.includes('already registered')) {
+      alert('Este usuário já existe. Vamos ativar o login com ele.');
+      localStorage.setItem('rsj_configured', 'true');
+      window.location.reload();
+    } else {
+      alert('Erro: ' + error.message);
+    }
+  } else {
+    localStorage.setItem('rsj_configured', 'true');
+    alert('Conta mestre configurada com sucesso! O app vai reiniciar e pedir o login.');
+    window.location.reload();
+  }
+}
+
+// --- LOGIN NORMAL ---
 async function fazerLogin() {
   const userInput = document.getElementById('login-user').value;
   const senha = document.getElementById('login-senha').value;
@@ -391,41 +470,31 @@ async function fazerLogin() {
   const { error } = await _supabase.auth.signInWithPassword({ email: emailFake, password: senha });
 
   if (error) {
-    erroEl.textContent = 'Usuário ou senha incorretos.';
+    btn.textContent = 'Entrar no Sistema'; btn.disabled = false;
+    if (error.status === 429) {
+      erroEl.textContent = 'Muitas tentativas de login. Aguarde 1 minuto.';
+    } else {
+      erroEl.textContent = 'Usuário ou senha incorretos.';
+    }
     erroEl.style.display = 'block';
-    btn.textContent = 'Entrar'; btn.disabled = false;
   } else {
-    btn.textContent = 'Entrar'; btn.disabled = false;
+    btn.textContent = 'Entrar no Sistema'; btn.disabled = false;
     document.getElementById('login-senha').value = '';
   }
 }
 
-async function fazerPrimeiroAcesso() {
-  const userInput = document.getElementById('login-user').value;
-  const senha = document.getElementById('login-senha').value;
-  const btn = document.getElementById('btn-cadastrar');
-  const erroEl = document.getElementById('login-error');
-
-  if (!userInput || !senha) {
-    erroEl.textContent = 'Preencha um nome de usuário e uma senha para criar a conta.'; erroEl.style.display = 'block'; return;
-  }
-  if (senha.length < 6) {
-    erroEl.textContent = 'A senha precisa ter no mínimo 6 caracteres.'; erroEl.style.display = 'block'; return;
-  }
-
-  btn.textContent = 'Criando conta...'; btn.disabled = true; erroEl.style.display = 'none';
-
-  const emailFake = formatarEmail(userInput);
-  const { error } = await _supabase.auth.signUp({ email: emailFake, password: senha });
-
-  if (error) {
-    erroEl.textContent = 'Erro: ' + (error.message.includes('already registered') ? 'Este usuário já existe.' : error.message); 
-    erroEl.style.display = 'block';
+// Monitora o estado de autenticação globalmente
+_supabase.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    usuarioLogado = session.user;
+    mostrarApp();
   } else {
-    alert('Conta criada com sucesso! Você já está logado.');
+    usuarioLogado = null;
+    if (sistemaConfigurado) {
+      mostrarLogin();
+    }
   }
-  btn.textContent = 'Primeiro Acesso (Criar Conta)'; btn.disabled = false;
-}
+});
 
 async function fazerLogout() {
   await _supabase.auth.signOut();
@@ -433,8 +502,17 @@ async function fazerLogout() {
 
 // --- CONFIGURAÇÕES (ALTERAR SENHA/USUÁRIO) ---
 function abrirConfiguracoes() {
-  document.getElementById('config-novo-user').value = '';
-  document.getElementById('config-nova-senha').value = '';
+  if (sistemaConfigurado && usuarioLogado) {
+    document.getElementById('config-setup').style.display = 'none';
+    document.getElementById('config-edit').style.display = 'block';
+    document.getElementById('config-novo-user').value = '';
+    document.getElementById('config-nova-senha').value = '';
+  } else {
+    document.getElementById('config-setup').style.display = 'block';
+    document.getElementById('config-edit').style.display = 'none';
+    document.getElementById('setup-user').value = '';
+    document.getElementById('setup-senha').value = '';
+  }
   document.getElementById('sheet-config').classList.add('aberto');
 }
 function fecharConfiguracoes() {
@@ -450,17 +528,34 @@ async function salvarConfiguracoes() {
     return;
   }
 
+  // IMPEDE DIGITAR E-MAIL NO NOME DE USUÁRIO
+  if (novoUser.includes('@')) {
+    alert('Por favor, digite apenas o nome de usuário (sem @ e sem e-mail).');
+    return;
+  }
+
   let updates = {};
+  
   if (novaSenha) {
     if (novaSenha.length < 6) { alert('A nova senha deve ter no mínimo 6 caracteres.'); return; }
     updates.password = novaSenha;
   }
+  
   if (novoUser) {
+    // Transforma o "perceicaio689" em "perceicaio689@rsj.local"
     updates.email = formatarEmail(novoUser);
   }
 
+  const btn = document.querySelector('#config-edit button');
+  const textoOriginal = btn.textContent;
+  btn.textContent = 'Salvando...';
+  btn.disabled = true;
+
   const { error } = await _supabase.auth.updateUser(updates);
   
+  btn.textContent = textoOriginal;
+  btn.disabled = false;
+
   if (error) {
     alert('Erro ao atualizar: ' + error.message);
   } else {
@@ -478,6 +573,7 @@ async function salvarConfiguracoes() {
 let servicos = [];
 let filtro = 'todos';
 let busca = '';
+let realtimeChannel = null;
 
 const $ = s => document.querySelector(s);
 const lista = $('#lista');
@@ -502,7 +598,10 @@ function carregarLogoSalvo() {
 }
 
 async function carregarServicos() {
-  if (!usuarioLogado) return;
+  if (!usuarioLogado) {
+    $('#resumo').textContent = 'Sistema não configurado.';
+    return;
+  }
   $('#resumo').textContent = 'Sincronizando...';
   
   const { data, error } = await _supabase
@@ -511,13 +610,16 @@ async function carregarServicos() {
     .order('data', { ascending: true })
     .order('hora', { ascending: true });
 
-  if (error) { console.error(error); $('#resumo').textContent = 'Erro.'; return; }
+  if (error) { console.error(error); $('#resumo').textContent = 'Erro ao sincronizar.'; return; }
   servicos = data;
   render();
 }
 
 function iniciarSincronizacaoTempoReal() {
-  _supabase.channel('public:servicos')
+  if (!usuarioLogado) return;
+  if (realtimeChannel) _supabase.removeChannel(realtimeChannel);
+  
+  realtimeChannel = _supabase.channel('public:servicos')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, () => {
       carregarServicos();
     })
@@ -528,7 +630,12 @@ function render(){
   const hoje = new Date().toISOString().split('T')[0];
   const pend = servicos.filter(s => s.status === 'pendente').length;
   const doDia = servicos.filter(s => s.data === hoje && s.status === 'pendente').length;
-  $('#resumo').textContent = `${pend} pendente(s) • ${doDia} hoje • ${servicos.length} total`;
+  
+  if (!usuarioLogado) {
+    $('#resumo').textContent = 'Aguardando configuração...';
+  } else {
+    $('#resumo').textContent = `${pend} pendente(s) • ${doDia} hoje • ${servicos.length} total`;
+  }
 
   let dados = servicos.slice();
   if (filtro !== 'todos') dados = dados.filter(s => s.status === filtro);
@@ -583,6 +690,10 @@ function render(){
 }
 
 function abrirNovo(){
+  if (!usuarioLogado) {
+    alert('Você precisa criar a conta no menu ⚙️ antes de adicionar serviços.');
+    return;
+  }
   form.reset();
   $('#f-id').value = '';
   $('#f-data').value = new Date().toISOString().split('T')[0];
@@ -594,6 +705,7 @@ function abrirNovo(){
 }
 
 function abrirEdicao(id){
+  if (!usuarioLogado) return;
   const s = servicos.find(x => x.id === id);
   if (!s) return;
   $('#f-id').value = s.id;
@@ -617,7 +729,7 @@ function fechar(){ sheet.classList.remove('aberto'); }
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
-  if (!usuarioLogado) return;
+  if (!usuarioLogado) { alert('Faça login primeiro.'); return; }
 
   const dados = {
     equipamento: $('#f-equip').value.trim(),
@@ -664,6 +776,7 @@ lista.addEventListener('click', async e => {
   if (b.dataset.acao === 'recibo') return gerarRecibo(id);
   
   if (b.dataset.acao === 'status'){
+    if (!usuarioLogado) return alert('Faça login primeiro.');
     const s = servicos.find(x => x.id === id);
     if (!s) return;
     const novoStatus = s.status === 'pendente' ? 'realizado' : 'pendente';
@@ -672,6 +785,7 @@ lista.addEventListener('click', async e => {
   }
   
   if (b.dataset.acao === 'excluir'){
+    if (!usuarioLogado) return alert('Faça login primeiro.');
     if(confirm('Tem certeza que deseja excluir este serviço?')) {
       await _supabase.from('servicos').delete().eq('id', id);
     }
@@ -679,6 +793,7 @@ lista.addEventListener('click', async e => {
 });
 
 $('#btnExcluirForm').addEventListener('click', async () => {
+  if (!usuarioLogado) return;
   const id = $('#f-id').value;
   if (!id) return;
   if (!confirm('Excluir este serviço?')) return;
