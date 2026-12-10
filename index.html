@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#0083b0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Refrigeração São José - S.J</title>
-<!-- BIBLIOTECA DO SUPABASE -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -42,7 +41,7 @@
   #login-error { color: var(--perigo); font-size: 13px; margin-bottom: 10px; display: none; }
 
   /* --- APP PRINCIPAL --- */
-  #app-container { display: none; } /* Escondido até fazer login */
+  #app-container { display: none; } 
 
   /* --- ANIMAÇÃO DE FUNDO --- */
   .bg-icon { position: fixed; z-index: 0; opacity: 0.1; pointer-events: none; animation: flutuarFundo 8s ease-in-out infinite alternate; }
@@ -68,7 +67,8 @@
   header h1{margin:0;font-size:15px;font-weight:800;letter-spacing:.2px}
   header p{margin:2px 0 0;font-size:11px;opacity:.9; font-weight: 500;}
   
-  .btn-logout {
+  .header-btns { display: flex; gap: 8px; }
+  .btn-header {
     background: rgba(255,255,255,0.2); border: 0; color: #fff; padding: 8px 12px; 
     border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer;
   }
@@ -190,17 +190,17 @@
 <!-- TELA DE LOGIN -->
 <div id="login-screen">
   <div class="login-box">
-    <div class="loader-icon" style="font-size: 40px; margin-bottom: 10px;">❄️</div>
+    <div style="font-size: 40px; margin-bottom: 10px;">❄️</div>
     <h1>RSJ Refrigeração</h1>
     <p style="font-size: 14px; color: #666; margin-bottom: 20px;">Acesso Restrito</p>
     
-    <input type="email" id="login-email" placeholder="E-mail" required>
-    <input type="password" id="login-senha" placeholder="Senha" required>
+    <input type="text" id="login-user" placeholder="Nome de Usuário" required autocomplete="username">
+    <input type="password" id="login-senha" placeholder="Senha" required autocomplete="current-password">
     
     <div id="login-error"></div>
     
     <button onclick="fazerLogin()" id="btn-entrar">Entrar</button>
-    <button onclick="fazerCadastro()" class="secundario" id="btn-cadastrar">Criar Nova Conta</button>
+    <button onclick="fazerPrimeiroAcesso()" class="secundario" id="btn-cadastrar">Primeiro Acesso (Criar Conta)</button>
   </div>
 </div>
 
@@ -218,7 +218,10 @@
         <p id="resumo">Sincronizando...</p>
       </div>
     </div>
-    <button class="btn-logout" onclick="fazerLogout()">Sair</button>
+    <div class="header-btns">
+      <button class="btn-header" onclick="abrirConfiguracoes()">⚙️</button>
+      <button class="btn-header" onclick="fazerLogout()">Sair</button>
+    </div>
   </header>
 
   <main>
@@ -236,22 +239,27 @@
   <button class="fab" id="btnNovo" aria-label="Novo serviço">+</button>
 </div>
 
-<!-- LISTAS DE AUTOCOMPLETAR -->
-<datalist id="lista-equipamentos">
-  <option value="Geladeira"><option value="Ar-Condicionado"><option value="Freezer"><option value="Ilha de Bebidas">
-  <option value="Câmara Fria"><option value="Expositor / Refrigerador"><option value="Máquina de Gelo"><option value="Bebedouro">
-</datalist>
-<datalist id="lista-marcas">
-  <option value="Brastemp"><option value="Consul"><option value="Electrolux"><option value="Samsung">
-  <option value="LG"><option value="Panasonic"><option value="Philco"><option value="Continental">
-  <option value="Metalfrio"><option value="Midea"><option value="Gree"><option value="Elgin">
-  <option value="Daikin"><option value="Carrier"><option value="Springer"><option value="TCL"><option value="Agratto">
-</datalist>
-<datalist id="lista-causas">
-  <option value="Placa Eletrônica"><option value="Furo no Sistema"><option value="Serpentina Entupida"><option value="Sensor de Temperatura">
-  <option value="Compressor Travado"><option value="Ventilador / Motor"><option value="Vazamento de Gás"><option value="Termostato">
-  <option value="Capacitor"><option value="Borracha de Vedação"><option value="Entupimento de Dreno"><option value="Manutenção Preventiva">
-</datalist>
+<!-- MODAL DE CONFIGURAÇÕES -->
+<div class="sheet" id="sheet-config">
+  <div class="sheet-conteudo">
+    <div class="sheet-topo">
+      <h2>Configurações de Conta</h2>
+      <button class="fechar" onclick="fecharConfiguracoes()" type="button">✕</button>
+    </div>
+    <div style="font-size: 13px; color: #666; margin-bottom: 15px;">
+      Usuário atual: <strong id="config-usuario-atual">...</strong>
+    </div>
+    
+    <label>Novo Nome de Usuário (deixe em branco para não alterar)
+      <input type="text" id="config-novo-user" placeholder="Ex: joao.silva">
+    </label>
+    <label>Nova Senha (deixe em branco para não alterar)
+      <input type="password" id="config-nova-senha" placeholder="Mínimo 6 caracteres">
+    </label>
+    
+    <button onclick="salvarConfiguracoes()" class="btn primario" style="width: 100%; margin-top: 10px;">Salvar Alterações</button>
+  </div>
+</div>
 
 <!-- MODAL DE SERVIÇO -->
 <div class="sheet" id="sheet">
@@ -318,6 +326,22 @@
   </div>
 </div>
 
+<datalist id="lista-equipamentos">
+  <option value="Geladeira"><option value="Ar-Condicionado"><option value="Freezer"><option value="Ilha de Bebidas">
+  <option value="Câmara Fria"><option value="Expositor / Refrigerador"><option value="Máquina de Gelo"><option value="Bebedouro">
+</datalist>
+<datalist id="lista-marcas">
+  <option value="Brastemp"><option value="Consul"><option value="Electrolux"><option value="Samsung">
+  <option value="LG"><option value="Panasonic"><option value="Philco"><option value="Continental">
+  <option value="Metalfrio"><option value="Midea"><option value="Gree"><option value="Elgin">
+  <option value="Daikin"><option value="Carrier"><option value="Springer"><option value="TCL"><option value="Agratto">
+</datalist>
+<datalist id="lista-causas">
+  <option value="Placa Eletrônica"><option value="Furo no Sistema"><option value="Serpentina Entupida"><option value="Sensor de Temperatura">
+  <option value="Compressor Travado"><option value="Ventilador / Motor"><option value="Vazamento de Gás"><option value="Termostato">
+  <option value="Capacitor"><option value="Borracha de Vedação"><option value="Entupimento de Dreno"><option value="Manutenção Preventiva">
+</datalist>
+
 <div id="recibo-container"></div>
 
 <script>
@@ -330,12 +354,13 @@ const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuarioLogado = null;
 
-// Verifica se o usuário já está logado ao abrir o app
+// Verifica a sessão ao abrir o app
 _supabase.auth.onAuthStateChange((event, session) => {
   if (session) {
     usuarioLogado = session.user;
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-container').style.display = 'block';
+    document.getElementById('config-usuario-atual').textContent = usuarioLogado.email.split('@')[0];
     carregarServicos();
     iniciarSincronizacaoTempoReal();
   } else {
@@ -345,53 +370,110 @@ _supabase.auth.onAuthStateChange((event, session) => {
   }
 });
 
+// Como o Supabase usa e-mail por padrão, nós enganamos ele com "@rsj.local"
+function formatarEmail(user) {
+  // Remove espaços e deixa tudo minúsculo. Se já for um email, mantém.
+  let nomeLimpo = user.trim().toLowerCase().replace(/\s+/g, '');
+  return nomeLimpo.includes('@') ? nomeLimpo : nomeLimpo + '@rsj.local';
+}
+
 async function fazerLogin() {
-  const email = document.getElementById('login-email').value;
+  const userInput = document.getElementById('login-user').value;
   const senha = document.getElementById('login-senha').value;
   const btn = document.getElementById('btn-entrar');
   const erroEl = document.getElementById('login-error');
   
+  if(!userInput || !senha) { erroEl.textContent = 'Preencha usuário e senha.'; erroEl.style.display = 'block'; return; }
+  
   btn.textContent = 'Entrando...'; btn.disabled = true; erroEl.style.display = 'none';
 
-  const { error } = await _supabase.auth.signInWithPassword({ email, password: senha });
+  const emailFake = formatarEmail(userInput);
+  const { error } = await _supabase.auth.signInWithPassword({ email: emailFake, password: senha });
 
   if (error) {
-    erroEl.textContent = 'Erro: ' + (error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message);
+    erroEl.textContent = 'Usuário ou senha incorretos.';
     erroEl.style.display = 'block';
     btn.textContent = 'Entrar'; btn.disabled = false;
   } else {
     btn.textContent = 'Entrar'; btn.disabled = false;
+    document.getElementById('login-senha').value = '';
   }
 }
 
-async function fazerCadastro() {
-  const email = document.getElementById('login-email').value;
+async function fazerPrimeiroAcesso() {
+  const userInput = document.getElementById('login-user').value;
   const senha = document.getElementById('login-senha').value;
   const btn = document.getElementById('btn-cadastrar');
   const erroEl = document.getElementById('login-error');
 
-  if (!email || !senha) {
-    erroEl.textContent = 'Preencha e-mail e senha para cadastrar.'; erroEl.style.display = 'block'; return;
+  if (!userInput || !senha) {
+    erroEl.textContent = 'Preencha um nome de usuário e uma senha para criar a conta.'; erroEl.style.display = 'block'; return;
+  }
+  if (senha.length < 6) {
+    erroEl.textContent = 'A senha precisa ter no mínimo 6 caracteres.'; erroEl.style.display = 'block'; return;
   }
 
   btn.textContent = 'Criando conta...'; btn.disabled = true; erroEl.style.display = 'none';
 
-  const { error } = await _supabase.auth.signUp({ email, password: senha });
+  const emailFake = formatarEmail(userInput);
+  const { error } = await _supabase.auth.signUp({ email: emailFake, password: senha });
 
   if (error) {
-    erroEl.textContent = 'Erro: ' + error.message; erroEl.style.display = 'block';
+    erroEl.textContent = 'Erro: ' + (error.message.includes('already registered') ? 'Este usuário já existe.' : error.message); 
+    erroEl.style.display = 'block';
   } else {
     alert('Conta criada com sucesso! Você já está logado.');
   }
-  btn.textContent = 'Criar Nova Conta'; btn.disabled = false;
+  btn.textContent = 'Primeiro Acesso (Criar Conta)'; btn.disabled = false;
 }
 
 async function fazerLogout() {
   await _supabase.auth.signOut();
 }
 
+// --- CONFIGURAÇÕES (ALTERAR SENHA/USUÁRIO) ---
+function abrirConfiguracoes() {
+  document.getElementById('config-novo-user').value = '';
+  document.getElementById('config-nova-senha').value = '';
+  document.getElementById('sheet-config').classList.add('aberto');
+}
+function fecharConfiguracoes() {
+  document.getElementById('sheet-config').classList.remove('aberto');
+}
+
+async function salvarConfiguracoes() {
+  const novoUser = document.getElementById('config-novo-user').value.trim();
+  const novaSenha = document.getElementById('config-nova-senha').value;
+
+  if (!novoUser && !novaSenha) {
+    alert('Preencha algum campo para alterar.');
+    return;
+  }
+
+  let updates = {};
+  if (novaSenha) {
+    if (novaSenha.length < 6) { alert('A nova senha deve ter no mínimo 6 caracteres.'); return; }
+    updates.password = novaSenha;
+  }
+  if (novoUser) {
+    updates.email = formatarEmail(novoUser);
+  }
+
+  const { error } = await _supabase.auth.updateUser(updates);
+  
+  if (error) {
+    alert('Erro ao atualizar: ' + error.message);
+  } else {
+    alert('Dados atualizados com sucesso!');
+    if (novoUser) {
+      document.getElementById('config-usuario-atual').textContent = novoUser.toLowerCase();
+    }
+    fecharConfiguracoes();
+  }
+}
+
 /* =========================================
-   LÓGICA DO APP E BANCO DE DADOS (SUPABASE)
+   LÓGICA DO APP E BANCO DE DADOS
    ========================================= */
 let servicos = [];
 let filtro = 'todos';
@@ -402,7 +484,6 @@ const lista = $('#lista');
 const sheet = $('#sheet');
 const form = $('#form');
 
-// --- LOGO (LocalStorage) ---
 const logoImgEl = document.getElementById('logo-empresa');
 const logoFallbackEl = document.getElementById('logo-fallback');
 document.getElementById('logo-input').addEventListener('change', function(e) {
@@ -420,7 +501,6 @@ function carregarLogoSalvo() {
   if (logoSalvo) { logoImgEl.src = logoSalvo; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none'; }
 }
 
-// --- BUSCAR DADOS DO SUPABASE ---
 async function carregarServicos() {
   if (!usuarioLogado) return;
   $('#resumo').textContent = 'Sincronizando...';
@@ -431,31 +511,21 @@ async function carregarServicos() {
     .order('data', { ascending: true })
     .order('hora', { ascending: true });
 
-  if (error) {
-    console.error('Erro ao buscar dados:', error);
-    $('#resumo').textContent = 'Erro ao sincronizar.';
-    return;
-  }
-
+  if (error) { console.error(error); $('#resumo').textContent = 'Erro.'; return; }
   servicos = data;
   render();
 }
 
-// --- SINCRONIZAÇÃO EM TEMPO REAL ---
 function iniciarSincronizacaoTempoReal() {
-  _supabase
-    .channel('public:servicos')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, payload => {
-      console.log('Mudança detectada no banco!', payload);
-      carregarServicos(); // Recarrega a lista sempre que alguém criar/editar/apagar
+  _supabase.channel('public:servicos')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, () => {
+      carregarServicos();
     })
     .subscribe();
 }
 
-// --- RENDERIZAÇÃO DA TELA ---
 function render(){
   const hoje = new Date().toISOString().split('T')[0];
-  
   const pend = servicos.filter(s => s.status === 'pendente').length;
   const doDia = servicos.filter(s => s.data === hoje && s.status === 'pendente').length;
   $('#resumo').textContent = `${pend} pendente(s) • ${doDia} hoje • ${servicos.length} total`;
@@ -492,26 +562,16 @@ function render(){
             </div>
           </div>
         </div>
-        
         <h3>${esc(s.cliente)}</h3>
-        
         <div class="tags-container">
           ${equipCompleto ? `<span class="tag-equip">${esc(equipCompleto)}</span>` : ''}
           ${valorFormatado ? `<span class="tag-valor">💰 ${valorFormatado}</span>` : ''}
         </div>
-        
-        ${s.causa ? `
-          <p class="desc">
-            <div class="cause-icon">${iconeCausa}</div>
-            <div><b>Problema:</b> ${esc(s.causa)}</div>
-          </p>` : ''}
+        ${s.causa ? `<p class="desc"><div class="cause-icon">${iconeCausa}</div><div><b>Problema:</b> ${esc(s.causa)}</div></p>` : ''}
         ${s.descricao ? `<p class="desc" style="background:transparent; padding:0; border:none; margin-top:4px;">${esc(s.descricao)}</p>` : ''}
-        
         ${s.local ? `<p class="meta">📍 ${esc(s.local)}</p>` : ''}
         ${s.telefone ? `<p class="meta">📞 <a href="tel:${esc(s.telefone)}">${esc(s.telefone)}</a></p>` : ''}
-        
         ${atrasado ? `<span class="atraso">⚠️ Atrasado</span>` : ''}
-        
         <div class="card-acoes">
           <button class="btn-status" data-acao="status" data-id="${s.id}">${s.status === 'pendente' ? '✓ Concluir' : '↩ Reabrir'}</button>
           <button class="btn-icon" data-acao="recibo" data-id="${s.id}" aria-label="Gerar Recibo">📄</button>
@@ -522,7 +582,6 @@ function render(){
   }).join('');
 }
 
-// --- FUNÇÕES DO MODAL (CRIAR / EDITAR) ---
 function abrirNovo(){
   form.reset();
   $('#f-id').value = '';
@@ -556,7 +615,6 @@ function abrirEdicao(id){
 }
 function fechar(){ sheet.classList.remove('aberto'); }
 
-// --- ENVIO DO FORMULÁRIO PARA O SUPABASE ---
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (!usuarioLogado) return;
@@ -583,11 +641,9 @@ form.addEventListener('submit', async e => {
   let error;
 
   if (id) {
-    // Atualizar existente
     const res = await _supabase.from('servicos').update(dados).eq('id', id);
     error = res.error;
   } else {
-    // Criar novo
     dados.user_id = usuarioLogado.id;
     const res = await _supabase.from('servicos').insert([dados]);
     error = res.error;
@@ -595,14 +651,10 @@ form.addEventListener('submit', async e => {
 
   btnSalvar.textContent = 'Salvar'; btnSalvar.disabled = false;
 
-  if (error) {
-    alert('Erro ao salvar: ' + error.message);
-  } else {
-    fechar(); // O real-time vai cuidar de atualizar a tela
-  }
+  if (error) { alert('Erro ao salvar: ' + error.message); } 
+  else { fechar(); }
 });
 
-// --- AÇÕES DOS CARTÕES (CONCLUIR, EXCLUIR, RECIBO) ---
 lista.addEventListener('click', async e => {
   const b = e.target.closest('button[data-acao]');
   if (!b) return;
@@ -617,28 +669,23 @@ lista.addEventListener('click', async e => {
     const novoStatus = s.status === 'pendente' ? 'realizado' : 'pendente';
     b.textContent = '...';
     await _supabase.from('servicos').update({ status: novoStatus }).eq('id', id);
-    // O real-time atualiza a tela
   }
   
   if (b.dataset.acao === 'excluir'){
     if(confirm('Tem certeza que deseja excluir este serviço?')) {
       await _supabase.from('servicos').delete().eq('id', id);
-      // O real-time atualiza a tela
     }
   }
 });
 
-// --- BOTÃO DE EXCLUIR DENTRO DO FORMULÁRIO ---
 $('#btnExcluirForm').addEventListener('click', async () => {
   const id = $('#f-id').value;
   if (!id) return;
   if (!confirm('Excluir este serviço?')) return;
-  
   await _supabase.from('servicos').delete().eq('id', id);
   fechar();
 });
 
-// --- OUTROS EVENTOS DA TELA ---
 $('#btnNovo').addEventListener('click', abrirNovo);
 $('#btnFechar').addEventListener('click', fechar);
 sheet.addEventListener('click', e => { if (e.target === sheet) fechar(); });
@@ -669,12 +716,8 @@ function atualizarPreviewCausa() {
   else { preview.style.display = 'none'; }
 }
 
-function uid(){ return ''; } // Não usamos mais IDs gerados localmente
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-/* =========================================
-   FUNÇÃO DE RECIBO
-   ========================================= */
 function gerarRecibo(id) {
   const s = servicos.find(x => x.id === id);
   if (!s) return;
@@ -727,9 +770,6 @@ function gerarRecibo(id) {
   setTimeout(() => { window.print(); }, 100);
 }
 
-/* =========================================
-   ILUSTRAÇÕES (SVG)
-   ========================================= */
 const SVGS = {
   geladeira: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="8" width="32" height="48" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><rect x="16" y="8" width="32" height="20" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><path d="M36 16v4" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><path d="M36 36v10" stroke="#64748B" stroke-width="3" stroke-linecap="round"/></svg>`,
   ar: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="16" width="48" height="20" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="12" y="28" width="40" height="4" rx="2" fill="#E2E8F0"/><path d="M20 40 Q 24 48 20 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M32 40 Q 36 48 32 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M44 40 Q 48 48 44 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/></svg>`,
@@ -775,7 +815,6 @@ function getCauseImage(causa) {
   return SVGS.default_cause;
 }
 
-// Inicializa o logo
 carregarLogoSalvo();
 </script>
 </body>
