@@ -11,7 +11,7 @@
   :root{
     --azul:#0083b0; --azul-esc:#005f7a; --gelo:#e0f7fa;
     --fundo:#f2f4f8; --card:#fff; --texto:#1b2430; --cinza:#6b7684;
-    --borda:#e2e6ee; --ok:#12a150; --pend:#e08c00; --perigo:#d92d20; --raio:14px;
+    --borda:#e2e6ee; --ok:#12a150; --pend:#e08c00; --andamento:#0083b0; --perigo:#d92d20; --raio:14px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0; overflow-x: hidden; height: 100%;}
@@ -95,6 +95,8 @@
   @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
   
   .card.realizado{border-left-color:var(--ok); opacity:.85}
+  .card.andamento{border-left-color:var(--andamento)}
+  
   .card-topo{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px}
   .card-esq { display: flex; align-items: center; gap: 12px; }
   
@@ -109,7 +111,9 @@
   .data{font-size:13px; font-weight:600; color:var(--cinza)}
   .pill{font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:.4px; margin-top: 4px; display:inline-block;}
   .pill.pendente{background:#fff3d6; color:#a35c00}
+  .pill.andamento{background:#e0f2fe; color:#0284c7}
   .pill.realizado{background:#e3f7ea; color:#0b7a3c}
+  
   .card h3{margin:6px 0 4px; font-size:17px; font-weight:700}
   
   .tags-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -308,6 +312,7 @@
       <div class="chips" id="chips-servicos">
         <button class="chip ativo" data-filtro="todos">Todos</button>
         <button class="chip" data-filtro="pendente">Pendentes</button>
+        <button class="chip" data-filtro="andamento">Em Andamento</button>
         <button class="chip" data-filtro="realizado">Realizados</button>
       </div>
       <div id="lista-servicos"></div>
@@ -458,6 +463,7 @@
         <label>Status
           <select id="f-status">
             <option value="pendente">Pendente</option>
+            <option value="andamento">Em Andamento</option>
             <option value="realizado">Realizado</option>
           </select>
         </label>
@@ -758,12 +764,15 @@ function mudarAba(aba) {
   if (aba === 'servicos') {
     fab.onclick = abrirNovo;
     document.getElementById('resumo').textContent = "Agenda de Serviços";
+    carregarServicos();
   } else if (aba === 'estoque') {
     fab.onclick = abrirNovoEstoque;
     document.getElementById('resumo').textContent = "Controle de Estoque";
+    carregarEstoque();
   } else {
     fab.onclick = abrirNovoPreco;
     document.getElementById('resumo').textContent = "Tabela de Preços";
+    carregarPrecos();
   }
 }
 
@@ -802,15 +811,17 @@ function processarFoto(input) {
   }
 }
 
-function carregarServicos() {
+async function carregarServicos() {
   if (!usuarioLogado) return;
   
-  _supabase.from('servicos').select('*').order('data', { ascending: true }).order('hora', { ascending: true })
-    .then(({ data, error }) => {
-      if (error) { console.error(error); return; }
-      servicos = data;
-      renderServicos();
-    });
+  try {
+    const { data, error } = await _supabase.from('servicos').select('*').order('data', { ascending: true }).order('hora', { ascending: true });
+    if (error) { console.error("Erro serviços:", error); return; }
+    servicos = data || [];
+    renderServicos();
+  } catch (err) {
+    console.error("Erro inesperado serviços:", err);
+  }
 }
 
 function renderServicos() {
@@ -841,6 +852,16 @@ function renderServicos() {
     const equipCompleto = [s.equipamento, s.marca].filter(Boolean).join(' - ');
     const valorFormatado = s.valor ? `R$ ${parseFloat(s.valor).toFixed(2).replace('.', ',')}` : '';
     
+    let statusText = 'Pendente';
+    if (s.status === 'andamento') statusText = 'Em Andamento';
+    else if (s.status === 'realizado') statusText = 'Realizado';
+
+    // Botão rápido de ação (cicla entre status)
+    let btnAcaoText = '✓ Concluir';
+    if (s.status === 'pendente') btnAcaoText = '▶ Iniciar';
+    else if (s.status === 'andamento') btnAcaoText = '✓ Concluir';
+    else if (s.status === 'realizado') btnAcaoText = '↩ Reabrir';
+
     return `
       <article class="card ${s.status}">
         <div class="card-topo">
@@ -848,7 +869,7 @@ function renderServicos() {
             <div class="card-icone">${iconeEquip}</div>
             <div>
               <div class="data">📅 ${s.data ? s.data.split('-').reverse().join('/') : 'Sem data'}${s.hora ? ' • ' + s.hora.substring(0,5) : ''}</div>
-              <span class="pill ${s.status}">${s.status === 'pendente' ? 'Pendente' : 'Realizado'}</span>
+              <span class="pill ${s.status}">${statusText}</span>
             </div>
           </div>
         </div>
@@ -869,7 +890,7 @@ function renderServicos() {
         ${atrasado ? `<span class="atraso">⚠️ Atrasado</span>` : ''}
         
         <div class="card-acoes">
-          <button class="btn-status" data-acao="status" data-id="${s.id}">${s.status === 'pendente' ? '✓ Concluir' : '↩ Reabrir'}</button>
+          <button class="btn-status" data-acao="status" data-id="${s.id}">${btnAcaoText}</button>
           <button class="btn-icon" data-acao="recibo" data-id="${s.id}" aria-label="Gerar Recibo">📄</button>
           <button class="btn-icon" data-acao="editar" data-id="${s.id}" aria-label="Editar">✏️</button>
           <button class="btn-icon btn-excluir" data-acao="excluir" data-id="${s.id}" aria-label="Excluir">🗑️</button>
@@ -991,7 +1012,11 @@ listaServicos.addEventListener('click', async e => {
     if (!usuarioLogado) return alert('Faça login primeiro.');
     const s = servicos.find(x => x.id === id);
     if (!s) return;
-    const novoStatus = s.status === 'pendente' ? 'realizado' : 'pendente';
+    
+    let novoStatus = 'pendente';
+    if (s.status === 'pendente') novoStatus = 'andamento';
+    else if (s.status === 'andamento') novoStatus = 'realizado';
+    
     b.textContent = '...';
     await _supabase.from('servicos').update({ status: novoStatus }).eq('id', id);
     await carregarServicos();
@@ -1019,15 +1044,21 @@ document.getElementById('btnExcluirForm').addEventListener('click', async () => 
 let estoque = [];
 const sheetEstoque = $('#sheet-estoque');
 
-function carregarEstoque() {
+async function carregarEstoque() {
   if (!usuarioLogado) return;
   
-  _supabase.from('estoque').select('*').order('nome_peca', { ascending: true })
-    .then(({ data, error }) => {
-      if (error) { console.error("Erro ao buscar estoque:", error); return; }
-      estoque = data;
-      renderEstoque();
-    });
+  try {
+    const { data, error } = await _supabase.from('estoque').select('*').order('nome_peca', { ascending: true });
+    if (error) { 
+      console.error("Erro estoque:", error); 
+      alert("Erro ao buscar estoque: " + error.message);
+      return; 
+    }
+    estoque = data || [];
+    renderEstoque();
+  } catch (err) {
+    console.error("Erro inesperado estoque:", err);
+  }
 }
 
 function renderEstoque() {
@@ -1039,7 +1070,6 @@ function renderEstoque() {
   }
 
   const totalItens = estoque.length;
-  // Força a comparação como números
   const alertas = estoque.filter(e => (parseInt(e.quantidade) || 0) <= (parseInt(e.min_alerta) || 0)).length;
   document.getElementById('estoque-total').textContent = totalItens;
   document.getElementById('estoque-alerta').textContent = alertas;
@@ -1050,7 +1080,6 @@ function renderEstoque() {
   }
 
   listaEstoque.innerHTML = dados.map(e => {
-    // Converte para número para fazer a comparação corretamente e evitar o erro do "vermelho errado"
     const qtd = parseInt(e.quantidade) || 0;
     const min = parseInt(e.min_alerta) || 0;
     const isAlerta = qtd <= min;
@@ -1066,6 +1095,7 @@ function renderEstoque() {
           <div class="qtd-atual" style="color: ${isAlerta ? 'var(--perigo)' : 'var(--texto)'}">${qtd}</div>
           <button class="btn-qtd" onclick="alterarQtdEstoque('${e.id}', 1)">+</button>
           <button class="btn-icon" style="border:none; background:transparent; font-size:18px;" onclick="abrirEdicaoEstoque('${e.id}')">✏️</button>
+          <button class="btn-icon btn-excluir" style="border:none; background:transparent; font-size:18px;" onclick="excluirEstoque('${e.id}')">🗑️</button>
         </div>
       </article>
     `;
@@ -1106,7 +1136,6 @@ async function alterarQtdEstoque(id, mudanca) {
   const e = estoque.find(x => x.id === id);
   if (!e) return;
   
-  // Força ser número
   const qtdAtual = parseInt(e.quantidade) || 0;
   const novaQtd = qtdAtual + mudanca;
   if (novaQtd < 0) return;
@@ -1115,6 +1144,12 @@ async function alterarQtdEstoque(id, mudanca) {
   renderEstoque();
 
   await _supabase.from('estoque').update({ quantidade: novaQtd }).eq('id', id);
+  await carregarEstoque();
+}
+
+async function excluirEstoque(id) {
+  if (!confirm('Tem certeza que deseja excluir esta peça do estoque?')) return;
+  await _supabase.from('estoque').delete().eq('id', id);
   await carregarEstoque();
 }
 
@@ -1150,7 +1185,7 @@ document.getElementById('form-estoque').addEventListener('submit', async (ev) =>
   if (error) {
     alert('Erro ao salvar: ' + error.message);
   } else {
-    document.getElementById('busca-estoque').value = ''; // Limpa busca para o item aparecer
+    document.getElementById('busca-estoque').value = ''; 
     await carregarEstoque();
     fecharEstoque();
   }
@@ -1159,8 +1194,7 @@ document.getElementById('form-estoque').addEventListener('submit', async (ev) =>
 document.getElementById('btnExcluirEstoque').addEventListener('click', async () => {
   const id = document.getElementById('e-id').value;
   if (!id) return;
-  if (!confirm('Excluir esta peça do estoque?')) return;
-  await _supabase.from('estoque').delete().eq('id', id);
+  await excluirEstoque(id);
   fecharEstoque();
 });
 
@@ -1168,15 +1202,21 @@ document.getElementById('btnExcluirEstoque').addEventListener('click', async () 
 let precos = [];
 const sheetPreco = $('#sheet-preco');
 
-function carregarPrecos() {
+async function carregarPrecos() {
   if (!usuarioLogado) return;
   
-  _supabase.from('tabela_precos').select('*').order('servico', { ascending: true })
-    .then(({ data, error }) => {
-      if (error) { console.error("Erro ao buscar preços:", error); return; }
-      precos = data;
-      renderPrecos();
-    });
+  try {
+    const { data, error } = await _supabase.from('tabela_precos').select('*').order('servico', { ascending: true });
+    if (error) { 
+      console.error("Erro preços:", error); 
+      alert("Erro ao buscar tabela de preços: " + error.message);
+      return; 
+    }
+    precos = data || [];
+    renderPrecos();
+  } catch (err) {
+    console.error("Erro inesperado preços:", err);
+  }
 }
 
 function renderPrecos() {
@@ -1201,6 +1241,7 @@ function renderPrecos() {
         <div style="display:flex; align-items:center; gap:12px;">
           <span class="preco-tag">R$ ${parseFloat(p.preco).toFixed(2).replace('.', ',')}</span>
           <button class="btn-icon-transp" onclick="abrirEdicaoPreco('${p.id}')">✏️</button>
+          <button class="btn-icon-transp btn-excluir" onclick="excluirPreco('${p.id}')">🗑️</button>
         </div>
       </article>
     `;
@@ -1232,6 +1273,12 @@ function abrirEdicaoPreco(id) {
 
 function fecharPreco() { sheetPreco.classList.remove('aberto'); }
 
+async function excluirPreco(id) {
+  if (!confirm('Tem certeza que deseja excluir este preço?')) return;
+  await _supabase.from('tabela_precos').delete().eq('id', id);
+  await carregarPrecos();
+}
+
 document.getElementById('form-preco').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (!usuarioLogado) return;
@@ -1262,7 +1309,7 @@ document.getElementById('form-preco').addEventListener('submit', async (ev) => {
   if (error) {
     alert('Erro ao salvar: ' + error.message);
   } else {
-    document.getElementById('busca-precos').value = ''; // Limpa busca para o item aparecer
+    document.getElementById('busca-precos').value = ''; 
     await carregarPrecos();
     fecharPreco();
   }
@@ -1271,8 +1318,7 @@ document.getElementById('form-preco').addEventListener('submit', async (ev) => {
 document.getElementById('btnExcluirPreco').addEventListener('click', async () => {
   const id = document.getElementById('p-id').value;
   if (!id) return;
-  if (!confirm('Excluir este preço da tabela?')) return;
-  await _supabase.from('tabela_precos').delete().eq('id', id);
+  await excluirPreco(id);
   fecharPreco();
 });
 
