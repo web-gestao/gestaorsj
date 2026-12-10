@@ -944,7 +944,7 @@ document.getElementById('form-servico').addEventListener('submit', async e => {
     cliente: $('#f-cliente').value.trim(),
     telefone: $('#f-telefone').value.trim(),
     data: $('#f-data').value,
-    hora: $('#f-hora').value || null, // CORREÇÃO AQUI: Transforma vazio em null
+    hora: $('#f-hora').value || null,
     local: $('#f-local').value.trim(),
     descricao: $('#f-desc').value.trim(),
     valor: $('#f-valor').value ? parseFloat($('#f-valor').value) : null,
@@ -974,7 +974,7 @@ document.getElementById('form-servico').addEventListener('submit', async e => {
     console.error(error);
     alert('Erro ao salvar: ' + error.message);
   } else {
-    await carregarServicos(); // Força a atualização
+    await carregarServicos();
     fecharServico();
   }
 });
@@ -1024,7 +1024,7 @@ function carregarEstoque() {
   
   _supabase.from('estoque').select('*').order('nome_peca', { ascending: true })
     .then(({ data, error }) => {
-      if (error) { console.error(error); return; }
+      if (error) { console.error("Erro ao buscar estoque:", error); return; }
       estoque = data;
       renderEstoque();
     });
@@ -1039,7 +1039,8 @@ function renderEstoque() {
   }
 
   const totalItens = estoque.length;
-  const alertas = estoque.filter(e => e.quantidade <= e.min_alerta).length;
+  // Força a comparação como números
+  const alertas = estoque.filter(e => (parseInt(e.quantidade) || 0) <= (parseInt(e.min_alerta) || 0)).length;
   document.getElementById('estoque-total').textContent = totalItens;
   document.getElementById('estoque-alerta').textContent = alertas;
 
@@ -1049,16 +1050,20 @@ function renderEstoque() {
   }
 
   listaEstoque.innerHTML = dados.map(e => {
-    const isAlerta = e.quantidade <= e.min_alerta;
+    // Converte para número para fazer a comparação corretamente e evitar o erro do "vermelho errado"
+    const qtd = parseInt(e.quantidade) || 0;
+    const min = parseInt(e.min_alerta) || 0;
+    const isAlerta = qtd <= min;
+    
     return `
       <article class="card-estoque ${isAlerta ? 'alerta-baixo' : ''}">
         <div>
           <h3>${esc(e.nome_peca)}</h3>
-          <p>${e.marca ? esc(e.marca) : 'Sem marca'} | Mín: ${e.min_alerta}</p>
+          <p>${e.marca ? esc(e.marca) : 'Sem marca'} | Mín: ${min}</p>
         </div>
         <div class="estoque-controles">
           <button class="btn-qtd" onclick="alterarQtdEstoque('${e.id}', -1)">-</button>
-          <div class="qtd-atual" style="color: ${isAlerta ? 'var(--perigo)' : 'var(--texto)'}">${e.quantidade}</div>
+          <div class="qtd-atual" style="color: ${isAlerta ? 'var(--perigo)' : 'var(--texto)'}">${qtd}</div>
           <button class="btn-qtd" onclick="alterarQtdEstoque('${e.id}', 1)">+</button>
           <button class="btn-icon" style="border:none; background:transparent; font-size:18px;" onclick="abrirEdicaoEstoque('${e.id}')">✏️</button>
         </div>
@@ -1101,13 +1106,16 @@ async function alterarQtdEstoque(id, mudanca) {
   const e = estoque.find(x => x.id === id);
   if (!e) return;
   
-  const novaQtd = e.quantidade + mudanca;
+  // Força ser número
+  const qtdAtual = parseInt(e.quantidade) || 0;
+  const novaQtd = qtdAtual + mudanca;
   if (novaQtd < 0) return;
   
   e.quantidade = novaQtd;
   renderEstoque();
 
   await _supabase.from('estoque').update({ quantidade: novaQtd }).eq('id', id);
+  await carregarEstoque();
 }
 
 document.getElementById('form-estoque').addEventListener('submit', async (ev) => {
@@ -1117,8 +1125,8 @@ document.getElementById('form-estoque').addEventListener('submit', async (ev) =>
   const dados = {
     nome_peca: document.getElementById('e-nome').value.trim(),
     marca: document.getElementById('e-marca').value.trim(),
-    quantidade: parseInt(document.getElementById('e-qtd').value),
-    min_alerta: parseInt(document.getElementById('e-min').value)
+    quantidade: parseInt(document.getElementById('e-qtd').value) || 0,
+    min_alerta: parseInt(document.getElementById('e-min').value) || 0
   };
   if (!dados.nome_peca) return;
 
@@ -1142,7 +1150,8 @@ document.getElementById('form-estoque').addEventListener('submit', async (ev) =>
   if (error) {
     alert('Erro ao salvar: ' + error.message);
   } else {
-    await carregarEstoque(); // Força a atualização
+    document.getElementById('busca-estoque').value = ''; // Limpa busca para o item aparecer
+    await carregarEstoque();
     fecharEstoque();
   }
 });
@@ -1164,7 +1173,7 @@ function carregarPrecos() {
   
   _supabase.from('tabela_precos').select('*').order('servico', { ascending: true })
     .then(({ data, error }) => {
-      if (error) { console.error(error); return; }
+      if (error) { console.error("Erro ao buscar preços:", error); return; }
       precos = data;
       renderPrecos();
     });
@@ -1229,7 +1238,7 @@ document.getElementById('form-preco').addEventListener('submit', async (ev) => {
 
   const dados = {
     servico: document.getElementById('p-nome').value.trim(),
-    preco: parseFloat(document.getElementById('p-valor').value)
+    preco: parseFloat(document.getElementById('p-valor').value) || 0
   };
   if (!dados.servico || isNaN(dados.preco)) return;
 
@@ -1253,7 +1262,8 @@ document.getElementById('form-preco').addEventListener('submit', async (ev) => {
   if (error) {
     alert('Erro ao salvar: ' + error.message);
   } else {
-    await carregarPrecos(); // Força a atualização
+    document.getElementById('busca-precos').value = ''; // Limpa busca para o item aparecer
+    await carregarPrecos();
     fecharPreco();
   }
 });
