@@ -856,7 +856,6 @@ function renderServicos() {
     if (s.status === 'andamento') statusText = 'Em Andamento';
     else if (s.status === 'realizado') statusText = 'Realizado';
 
-    // Botão rápido de ação (cicla entre status)
     let btnAcaoText = '✓ Concluir';
     if (s.status === 'pendente') btnAcaoText = '▶ Iniciar';
     else if (s.status === 'andamento') btnAcaoText = '✓ Concluir';
@@ -1043,6 +1042,7 @@ document.getElementById('btnExcluirForm').addEventListener('click', async () => 
 /* LÓGICA DE ESTOQUE */
 let estoque = [];
 const sheetEstoque = $('#sheet-estoque');
+const listaEstoque = $('#lista-estoque'); // FIX: Variável que estava faltando!
 
 async function carregarEstoque() {
   if (!usuarioLogado) return;
@@ -1051,7 +1051,6 @@ async function carregarEstoque() {
     const { data, error } = await _supabase.from('estoque').select('*').order('nome_peca', { ascending: true });
     if (error) { 
       console.error("Erro estoque:", error); 
-      alert("Erro ao buscar estoque: " + error.message);
       return; 
     }
     estoque = data || [];
@@ -1201,6 +1200,7 @@ document.getElementById('btnExcluirEstoque').addEventListener('click', async () 
 /* LÓGICA DE PREÇOS */
 let precos = [];
 const sheetPreco = $('#sheet-preco');
+const listaPrecos = $('#lista-precos'); // FIX: Variável que estava faltando!
 
 async function carregarPrecos() {
   if (!usuarioLogado) return;
@@ -1209,7 +1209,6 @@ async function carregarPrecos() {
     const { data, error } = await _supabase.from('tabela_precos').select('*').order('servico', { ascending: true });
     if (error) { 
       console.error("Erro preços:", error); 
-      alert("Erro ao buscar tabela de preços: " + error.message);
       return; 
     }
     precos = data || [];
