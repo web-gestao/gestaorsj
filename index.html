@@ -18,7 +18,7 @@
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     background:var(--fundo); color:var(--texto); font-size:16px;
-    padding-bottom:calc(96px + env(safe-area-inset-bottom));
+    padding-bottom:calc(130px + env(safe-area-inset-bottom)); /* Mais espaço por causa do menu e FAB */
     position: relative;
   }
 
@@ -91,6 +91,7 @@
   }
   .chip.ativo{background:var(--azul); border-color:var(--azul); color:#fff; box-shadow: 0 3px 8px rgba(0,131,176,0.3);}
   
+  /* --- CARDS DE SERVIÇO --- */
   .card{
     background:var(--card); border-radius:var(--raio); padding:14px;
     margin-bottom:12px; border-left:5px solid var(--pend);
@@ -129,6 +130,12 @@
   .card .meta a{color:var(--azul); text-decoration:none; font-weight: 600;}
   .atraso{display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; color:var(--perigo); background:#fdecea; padding:3px 9px; border-radius:999px}
   
+  /* FOTO DO SERVIÇO NO CARD */
+  .foto-servico {
+    width: 100%; height: 160px; object-fit: cover; border-radius: 8px;
+    margin-bottom: 8px; border: 1px solid var(--borda); cursor: pointer;
+  }
+  
   .card-acoes{display:flex; gap:6px; margin-top:12px; border-top:1px solid var(--borda); padding-top:10px}
   .card-acoes button{
     padding:10px 4px; border-radius:10px; border:1px solid var(--borda);
@@ -140,9 +147,53 @@
   .btn-excluir { color: var(--perigo) !important; background: #fdecea !important; border-color: #fdecea !important; }
   
   .vazio{text-align:center; padding:56px 20px; color:var(--cinza); font-size:14.5px; line-height:1.6}
+
+  /* --- CARDS DE ESTOQUE --- */
+  .estoque-balancete {
+    background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 6px rgba(16,24,40,.06); border-left: 5px solid var(--azul);
+  }
+  .estoque-balancete h4 { margin: 0; color: var(--azul-esc); font-size: 16px; }
+  .estoque-numeros { display: flex; gap: 15px; font-size: 13px; font-weight: bold; }
+  .estoque-numeros span { color: var(--ok); }
+  .estoque-numeros span.alerta { color: var(--perigo); }
+
+  .card-estoque {
+    background:var(--card); border-radius:var(--raio); padding:14px;
+    margin-bottom:10px; display: flex; justify-content: space-between; align-items: center;
+    box-shadow:0 2px 6px rgba(16,24,40,.06); border-left: 5px solid var(--azul);
+  }
+  .card-estoque.alerta-baixo { border-left-color: var(--perigo); }
+  .card-estoque h3 { margin: 0 0 4px 0; font-size: 16px; }
+  .card-estoque p { margin: 0; font-size: 13px; color: var(--cinza); }
   
+  .estoque-controles { display: flex; align-items: center; gap: 10px; }
+  .btn-qtd {
+    width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--borda);
+    background: #f8fafc; font-size: 20px; font-weight: bold; color: #334155; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-qtd:active { background: #e2e8f0; }
+  .qtd-atual { font-size: 18px; font-weight: 800; color: var(--texto); min-width: 30px; text-align: center; }
+
+  /* --- MENU INFERIOR (ABAS) --- */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+    display: flex; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-item {
+    flex: 1; padding: 14px 0; text-align: center; border: 0; background: transparent;
+    font-size: 13px; font-weight: 700; color: var(--cinza); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .nav-item.ativo { color: var(--azul); border-top: 3px solid var(--azul); }
+  .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+
+  /* --- BOTÃO FLUTUANTE --- */
   .fab{
-    position:fixed; right:18px; bottom:calc(20px + env(safe-area-inset-bottom));
+    position:fixed; right:18px; bottom:calc(75px + env(safe-area-inset-bottom));
     width:62px; height:62px; border-radius:50%; border:0; background:var(--azul);
     color:#fff; font-size:32px; line-height:1; box-shadow:0 8px 22px rgba(0,131,176,.45);
     z-index:20; transition: 0.2s; animation: pulsar 2s infinite;
@@ -150,6 +201,7 @@
   @keyframes pulsar { 0% { box-shadow: 0 0 0 0 rgba(0, 131, 176, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(0, 131, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 131, 176, 0); } }
   .fab:active{transform:scale(.9); animation: none;}
 
+  /* --- MODAIS --- */
   .sheet{position:fixed; inset:0; background:rgba(12,18,28,.6); display:none; align-items:flex-end; z-index:50; backdrop-filter: blur(2px);}
   .sheet.aberto{display:flex}
   .sheet-conteudo{
@@ -181,6 +233,18 @@
   .input-group input { padding-right: 40px; }
   .input-icon-preview { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 24px !important; height: 24px !important; pointer-events: none; display: none; }
   .input-icon-preview svg { width: 24px !important; height: 24px !important; max-width: 24px; max-height: 24px;}
+
+  /* CAMPO DE FOTO */
+  .foto-upload {
+    border: 2px dashed var(--borda); border-radius: 12px; padding: 20px;
+    text-align: center; color: var(--cinza); cursor: pointer; margin-bottom: 15px;
+    background: #fbfcfe;
+  }
+  .foto-upload:active { background: #f1f5f9; }
+  .foto-preview {
+    width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px;
+    margin-bottom: 15px; display: none; border: 1px solid var(--borda);
+  }
 
   #recibo-container { display: none; }
   @media print {
@@ -229,23 +293,52 @@
   </header>
 
   <main>
-    <!-- AVISO SE NÃO ESTIVER CONFIGURADO -->
     <div id="banner-setup">
       ⚠️ Login não configurado. Vá em <b>⚙️ (canto superior)</b> para criar seu usuário e ativar a sincronização.
     </div>
 
-    <div class="busca">
-      <input type="search" id="busca" placeholder="Buscar cliente, local ou serviço…">
+    <!-- CONTAINER DE SERVIÇOS -->
+    <div id="tab-servicos">
+      <div class="busca">
+        <input type="search" id="busca-servicos" placeholder="Buscar cliente, local ou serviço…">
+      </div>
+      <div class="chips" id="chips-servicos">
+        <button class="chip ativo" data-filtro="todos">Todos</button>
+        <button class="chip" data-filtro="pendente">Pendentes</button>
+        <button class="chip" data-filtro="realizado">Realizados</button>
+      </div>
+      <div id="lista-servicos"></div>
     </div>
-    <div class="chips" id="chips">
-      <button class="chip ativo" data-filtro="todos">Todos</button>
-      <button class="chip" data-filtro="pendente">Pendentes</button>
-      <button class="chip" data-filtro="realizado">Realizados</button>
+
+    <!-- CONTAINER DE ESTOQUE -->
+    <div id="tab-estoque" style="display: none;">
+      <div class="estoque-balancete">
+        <h4>Balancete Geral</h4>
+        <div class="estoque-numeros">
+          <div>Itens: <span id="estoque-total">0</span></div>
+          <div>Alerta: <span id="estoque-alerta" class="alerta">0</span></div>
+        </div>
+      </div>
+      <div class="busca" style="margin-bottom: 14px;">
+        <input type="search" id="busca-estoque" placeholder="Buscar peça ou marca…">
+      </div>
+      <div id="lista-estoque"></div>
     </div>
-    <div id="lista"></div>
   </main>
 
-  <button class="fab" id="btnNovo" aria-label="Novo serviço">+</button>
+  <!-- MENU INFERIOR -->
+  <nav class="bottom-nav">
+    <button class="nav-item ativo" onclick="mudarAba('servicos')" id="nav-servicos">
+      <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+      Agenda
+    </button>
+    <button class="nav-item" onclick="mudarAba('estoque')" id="nav-estoque">
+      <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+      Estoque
+    </button>
+  </nav>
+
+  <button class="fab" id="btnNovo" aria-label="Adicionar">+</button>
 </div>
 
 <!-- MODAL DE CONFIGURAÇÕES -->
@@ -256,9 +349,8 @@
       <button class="fechar" onclick="fecharConfiguracoes()" type="button">✕</button>
     </div>
     
-    <!-- Bloco de Criação Inicial -->
     <div id="config-setup" style="display: none;">
-      <p style="color:#b91c1c; font-size:13px; margin-bottom:10px;"><b>Atenção:</b> Crie o usuário mestre para ativar a sincronização entre os celulares.</p>
+      <p style="color:#b91c1c; font-size:13px; margin-bottom:10px;"><b>Atenção:</b> Crie o usuário mestre para ativar a sincronização.</p>
       <label>Nome de Usuário (ex: admin)
         <input type="text" id="setup-user" placeholder="Usuário mestre">
       </label>
@@ -268,7 +360,6 @@
       <button onclick="criarContaMestre()" class="btn primario" style="width: 100%; margin-top: 10px;">Criar Conta e Ativar</button>
     </div>
 
-    <!-- Bloco de Alteração (Quando logado) -->
     <div id="config-edit" style="display: none;">
       <div style="font-size: 13px; color: #666; margin-bottom: 15px;">
         Usuário atual: <strong id="config-usuario-atual">...</strong>
@@ -285,13 +376,13 @@
 </div>
 
 <!-- MODAL DE SERVIÇO -->
-<div class="sheet" id="sheet">
+<div class="sheet" id="sheet-servico">
   <div class="sheet-conteudo">
     <div class="sheet-topo">
       <h2 id="tituloForm">Novo serviço</h2>
       <button class="fechar" id="btnFechar" type="button">✕</button>
     </div>
-    <form id="form">
+    <form id="form-servico">
       <input type="hidden" id="f-id">
       <div class="linha">
         <label>Equipamento *
@@ -330,6 +421,15 @@
       <label>Observações
         <textarea id="f-desc" rows="2" placeholder="Detalhes do serviço..."></textarea>
       </label>
+
+      <!-- CAMPO DE FOTO -->
+      <label>Foto do Conserto (Opcional)</label>
+      <input type="file" id="f-foto" accept="image/*" capture="environment" style="display:none;" onchange="processarFoto(this)">
+      <div class="foto-upload" onclick="document.getElementById('f-foto').click()">
+        📷 Toque aqui para tirar foto ou anexar imagem
+      </div>
+      <img id="f-foto-preview" class="foto-preview" onclick="document.getElementById('f-foto').click()">
+
       <div class="linha">
         <label>Valor (R$)
           <input id="f-valor" type="number" step="0.01" placeholder="Deixe em branco para preencher à mão">
@@ -344,6 +444,37 @@
       <div class="acoes">
         <button type="button" class="btn perigo" id="btnExcluirForm">Excluir</button>
         <button type="submit" class="btn primario">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL DE ESTOQUE -->
+<div class="sheet" id="sheet-estoque">
+  <div class="sheet-conteudo">
+    <div class="sheet-topo">
+      <h2 id="tituloEstoque">Nova Peça</h2>
+      <button class="fechar" onclick="fecharEstoque()" type="button">✕</button>
+    </div>
+    <form id="form-estoque">
+      <input type="hidden" id="e-id">
+      <label>Nome da Peça *
+        <input id="e-nome" list="lista-pecas" required placeholder="Ex: Gás R134a">
+      </label>
+      <label>Marca / Modelo
+        <input id="e-marca" placeholder="Ex: Embraco, Mallory">
+      </label>
+      <div class="linha">
+        <label>Quantidade Atual *
+          <input id="e-qtd" type="number" required value="1">
+        </label>
+        <label>Alerta Mínimo *
+          <input id="e-min" type="number" required value="3">
+        </label>
+      </div>
+      <div class="acoes">
+        <button type="button" class="btn perigo" id="btnExcluirEstoque" style="display: none;">Excluir</button>
+        <button type="submit" class="btn primario">Salvar Peça</button>
       </div>
     </form>
   </div>
@@ -364,6 +495,13 @@
   <option value="Compressor Travado"><option value="Ventilador / Motor"><option value="Vazamento de Gás"><option value="Termostato">
   <option value="Capacitor"><option value="Borracha de Vedação"><option value="Entupimento de Dreno"><option value="Manutenção Preventiva">
 </datalist>
+<datalist id="lista-pecas">
+  <option value="Gás R134a"><option value="Gás R600a"><option value="Gás R410a"><option value="Gás R22">
+  <option value="Compressor"><option value="Ventilador Evaporador"><option value="Ventilador Condensador">
+  <option value="Placa Eletrônica"><option value="Sensor de Temperatura"><option value="Termostato">
+  <option value="Relé"><option value="Capacitor"><option value="Filtro Secador"><option value="Serpentina">
+  <option value="Borracha de Vedação"><option value="Timer / Temporizador">
+</datalist>
 
 <div id="recibo-container"></div>
 
@@ -377,6 +515,8 @@ const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuarioLogado = null;
 let sistemaConfigurado = localStorage.getItem('rsj_configured') === 'true';
+let abaAtual = 'servicos';
+let fotoBase64Temporaria = null;
 
 // --- INICIALIZAÇÃO DO APP ---
 window.addEventListener('load', async () => {
@@ -407,6 +547,7 @@ function mostrarApp() {
   }
   
   carregarServicos();
+  carregarEstoque();
   iniciarSincronizacaoTempoReal();
 }
 
@@ -415,13 +556,12 @@ function mostrarLogin() {
   document.getElementById('app-container').style.display = 'none';
 }
 
-// Como o Supabase usa e-mail por padrão, nós enganamos ele com "@rsj.local"
 function formatarEmail(user) {
   let nomeLimpo = user.trim().toLowerCase().replace(/\s+/g, '');
   return nomeLimpo.includes('@') ? nomeLimpo : nomeLimpo + '@rsj.local';
 }
 
-// --- CRIAR CONTA MESTRE (Primeira Vez) ---
+// --- AUTENTICAÇÃO ---
 async function criarContaMestre() {
   const user = document.getElementById('setup-user').value.trim();
   const senha = document.getElementById('setup-senha').value;
@@ -434,20 +574,16 @@ async function criarContaMestre() {
   btn.textContent = 'Criando...'; btn.disabled = true;
 
   const emailFake = formatarEmail(user);
-
   const { data, error } = await _supabase.auth.signUp({ email: emailFake, password: senha });
 
   if (error) {
     btn.textContent = 'Criar Conta e Ativar'; btn.disabled = false;
-    if (error.status === 429) {
-      alert('Limite de tentativas excedido no servidor. Aguarde 1 minuto e tente novamente.');
-    } else if (error.message.includes('already registered')) {
+    if (error.status === 429) alert('Limite de tentativas excedido. Aguarde 1 minuto.');
+    else if (error.message.includes('already registered')) {
       alert('Este usuário já existe. Vamos ativar o login com ele.');
       localStorage.setItem('rsj_configured', 'true');
       window.location.reload();
-    } else {
-      alert('Erro: ' + error.message);
-    }
+    } else alert('Erro: ' + error.message);
   } else {
     localStorage.setItem('rsj_configured', 'true');
     alert('Conta mestre configurada com sucesso! O app vai reiniciar e pedir o login.');
@@ -455,7 +591,6 @@ async function criarContaMestre() {
   }
 }
 
-// --- LOGIN NORMAL ---
 async function fazerLogin() {
   const userInput = document.getElementById('login-user').value;
   const senha = document.getElementById('login-senha').value;
@@ -471,11 +606,8 @@ async function fazerLogin() {
 
   if (error) {
     btn.textContent = 'Entrar no Sistema'; btn.disabled = false;
-    if (error.status === 429) {
-      erroEl.textContent = 'Muitas tentativas de login. Aguarde 1 minuto.';
-    } else {
-      erroEl.textContent = 'Usuário ou senha incorretos.';
-    }
+    if (error.status === 429) erroEl.textContent = 'Muitas tentativas. Aguarde 1 minuto.';
+    else erroEl.textContent = 'Usuário ou senha incorretos.';
     erroEl.style.display = 'block';
   } else {
     btn.textContent = 'Entrar no Sistema'; btn.disabled = false;
@@ -483,16 +615,13 @@ async function fazerLogin() {
   }
 }
 
-// Monitora o estado de autenticação globalmente
 _supabase.auth.onAuthStateChange((event, session) => {
   if (session) {
     usuarioLogado = session.user;
     mostrarApp();
   } else {
     usuarioLogado = null;
-    if (sistemaConfigurado) {
-      mostrarLogin();
-    }
+    if (sistemaConfigurado) mostrarLogin();
   }
 });
 
@@ -500,7 +629,7 @@ async function fazerLogout() {
   await _supabase.auth.signOut();
 }
 
-// --- CONFIGURAÇÕES (ALTERAR SENHA/USUÁRIO) ---
+// --- CONFIGURAÇÕES ---
 function abrirConfiguracoes() {
   if (sistemaConfigurado && usuarioLogado) {
     document.getElementById('config-setup').style.display = 'none';
@@ -515,60 +644,67 @@ function abrirConfiguracoes() {
   }
   document.getElementById('sheet-config').classList.add('aberto');
 }
-function fecharConfiguracoes() {
-  document.getElementById('sheet-config').classList.remove('aberto');
-}
+function fecharConfiguracoes() { document.getElementById('sheet-config').classList.remove('aberto'); }
 
 async function salvarConfiguracoes() {
   const novoUser = document.getElementById('config-novo-user').value.trim();
   const novaSenha = document.getElementById('config-nova-senha').value;
 
-  if (!novoUser && !novaSenha) {
-    alert('Preencha algum campo para alterar.');
-    return;
-  }
-
-  // IMPEDE DIGITAR E-MAIL NO NOME DE USUÁRIO
-  if (novoUser.includes('@')) {
-    alert('Por favor, digite apenas o nome de usuário (sem @ e sem e-mail).');
-    return;
-  }
+  if (!novoUser && !novaSenha) return alert('Preencha algum campo para alterar.');
+  if (novoUser.includes('@')) return alert('Digite apenas o nome de usuário (sem @).');
 
   let updates = {};
-  
   if (novaSenha) {
-    if (novaSenha.length < 6) { alert('A nova senha deve ter no mínimo 6 caracteres.'); return; }
+    if (novaSenha.length < 6) return alert('A nova senha deve ter no mínimo 6 caracteres.'); 
     updates.password = novaSenha;
   }
-  
-  if (novoUser) {
-    // Transforma o "perceicaio689" em "perceicaio689@rsj.local"
-    updates.email = formatarEmail(novoUser);
-  }
+  if (novoUser) updates.email = formatarEmail(novoUser);
 
   const btn = document.querySelector('#config-edit button');
   const textoOriginal = btn.textContent;
-  btn.textContent = 'Salvando...';
-  btn.disabled = true;
+  btn.textContent = 'Salvando...'; btn.disabled = true;
 
   const { error } = await _supabase.auth.updateUser(updates);
-  
-  btn.textContent = textoOriginal;
-  btn.disabled = false;
+  btn.textContent = textoOriginal; btn.disabled = false;
 
-  if (error) {
-    alert('Erro ao atualizar: ' + error.message);
-  } else {
+  if (error) alert('Erro ao atualizar: ' + error.message);
+  else {
     alert('Dados atualizados com sucesso!');
-    if (novoUser) {
-      document.getElementById('config-usuario-atual').textContent = novoUser.toLowerCase();
-    }
+    if (novoUser) document.getElementById('config-usuario-atual').textContent = novoUser.toLowerCase();
     fecharConfiguracoes();
   }
 }
 
 /* =========================================
-   LÓGICA DO APP E BANCO DE DADOS
+   LÓGICA DE ABAS
+   ========================================= */
+function mudarAba(aba) {
+  abaAtual = aba;
+  const tabServicos = document.getElementById('tab-servicos');
+  const tabEstoque = document.getElementById('tab-estoque');
+  const navServicos = document.getElementById('nav-servicos');
+  const navEstoque = document.getElementById('nav-estoque');
+  const fab = document.getElementById('btnNovo');
+
+  if (aba === 'servicos') {
+    tabServicos.style.display = 'block';
+    tabEstoque.style.display = 'none';
+    navServicos.classList.add('ativo');
+    navEstoque.classList.remove('ativo');
+    fab.onclick = abrirNovo;
+    document.getElementById('resumo').textContent = "Agenda de Serviços";
+  } else {
+    tabServicos.style.display = 'none';
+    tabEstoque.style.display = 'block';
+    navServicos.classList.remove('ativo');
+    navEstoque.classList.add('ativo');
+    fab.onclick = abrirNovoEstoque;
+    document.getElementById('resumo').textContent = "Controle de Estoque";
+  }
+}
+
+/* =========================================
+   LÓGICA DE SERVIÇOS E FOTOS
    ========================================= */
 let servicos = [];
 let filtro = 'todos';
@@ -576,82 +712,71 @@ let busca = '';
 let realtimeChannel = null;
 
 const $ = s => document.querySelector(s);
-const lista = $('#lista');
-const sheet = $('#sheet');
-const form = $('#form');
+const listaServicos = $('#lista-servicos');
+const listaEstoque = $('#lista-estoque');
+const sheetServico = $('#sheet-servico');
 
-const logoImgEl = document.getElementById('logo-empresa');
-const logoFallbackEl = document.getElementById('logo-fallback');
-document.getElementById('logo-input').addEventListener('change', function(e) {
-  const file = e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(event) {
-    const base64 = event.target.result;
-    localStorage.setItem('rsj_logo', base64);
-    logoImgEl.src = base64; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none';
-  };
-  reader.readAsDataURL(file);
-});
-function carregarLogoSalvo() {
-  const logoSalvo = localStorage.getItem('rsj_logo');
-  if (logoSalvo) { logoImgEl.src = logoSalvo; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none'; }
-}
-
-async function carregarServicos() {
-  if (!usuarioLogado) {
-    $('#resumo').textContent = 'Sistema não configurado.';
-    return;
+// Upload de foto do serviço
+function processarFoto(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        // Redimensiona a imagem para não pesar no banco
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 800;
+        const scaleSize = MAX_WIDTH / img.width;
+        canvas.width = MAX_WIDTH;
+        canvas.height = img.height * scaleSize;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        
+        fotoBase64Temporaria = canvas.toDataURL('image/jpeg', 0.6); // Compressão 60%
+        
+        const preview = document.getElementById('f-foto-preview');
+        preview.src = fotoBase64Temporaria;
+        preview.style.display = 'block';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
   }
-  $('#resumo').textContent = 'Sincronizando...';
-  
-  const { data, error } = await _supabase
-    .from('servicos')
-    .select('*')
-    .order('data', { ascending: true })
-    .order('hora', { ascending: true });
-
-  if (error) { console.error(error); $('#resumo').textContent = 'Erro ao sincronizar.'; return; }
-  servicos = data;
-  render();
 }
 
-function iniciarSincronizacaoTempoReal() {
+function carregarServicos() {
   if (!usuarioLogado) return;
-  if (realtimeChannel) _supabase.removeChannel(realtimeChannel);
   
-  realtimeChannel = _supabase.channel('public:servicos')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, () => {
-      carregarServicos();
-    })
-    .subscribe();
+  _supabase.from('servicos').select('*').order('data', { ascending: true }).order('hora', { ascending: true })
+    .then(({ data, error }) => {
+      if (error) { console.error(error); return; }
+      servicos = data;
+      renderServicos();
+    });
 }
 
-function render(){
+function renderServicos() {
   const hoje = new Date().toISOString().split('T')[0];
   const pend = servicos.filter(s => s.status === 'pendente').length;
   const doDia = servicos.filter(s => s.data === hoje && s.status === 'pendente').length;
   
-  if (!usuarioLogado) {
-    $('#resumo').textContent = 'Aguardando configuração...';
-  } else {
+  if (abaAtual === 'servicos' && usuarioLogado) {
     $('#resumo').textContent = `${pend} pendente(s) • ${doDia} hoje • ${servicos.length} total`;
   }
 
   let dados = servicos.slice();
   if (filtro !== 'todos') dados = dados.filter(s => s.status === filtro);
-  if (busca){
-    const t = busca.toLowerCase();
-    dados = dados.filter(s =>
-      [s.cliente, s.local, s.descricao, s.telefone, s.equipamento, s.marca, s.causa].some(v => (v||'').toLowerCase().includes(t))
-    );
+  const termoBusca = document.getElementById('busca-servicos').value.toLowerCase();
+  if (termoBusca) {
+    dados = dados.filter(s => [s.cliente, s.local, s.descricao, s.equipamento, s.marca].some(v => (v||'').toLowerCase().includes(termoBusca)));
   }
 
-  if (!dados.length){
-    lista.innerHTML = `<div class="vazio">Nenhum serviço encontrado.</div>`;
+  if (!dados.length) {
+    listaServicos.innerHTML = `<div class="vazio">Nenhum serviço encontrado.</div>`;
     return;
   }
 
-  lista.innerHTML = dados.map(s => {
+  listaServicos.innerHTML = dados.map(s => {
     const atrasado = s.status === 'pendente' && s.data && s.data < hoje;
     const iconeEquip = getEquipImage(s.equipamento);
     const iconeCausa = s.causa ? getCauseImage(s.causa) : null;
@@ -669,16 +794,22 @@ function render(){
             </div>
           </div>
         </div>
+        
         <h3>${esc(s.cliente)}</h3>
         <div class="tags-container">
           ${equipCompleto ? `<span class="tag-equip">${esc(equipCompleto)}</span>` : ''}
           ${valorFormatado ? `<span class="tag-valor">💰 ${valorFormatado}</span>` : ''}
         </div>
+
+        ${s.foto ? `<img src="${s.foto}" class="foto-servico" onclick="verFoto('${s.foto}')" alt="Foto do Conserto">` : ''}
+        
         ${s.causa ? `<p class="desc"><div class="cause-icon">${iconeCausa}</div><div><b>Problema:</b> ${esc(s.causa)}</div></p>` : ''}
         ${s.descricao ? `<p class="desc" style="background:transparent; padding:0; border:none; margin-top:4px;">${esc(s.descricao)}</p>` : ''}
+        
         ${s.local ? `<p class="meta">📍 ${esc(s.local)}</p>` : ''}
         ${s.telefone ? `<p class="meta">📞 <a href="tel:${esc(s.telefone)}">${esc(s.telefone)}</a></p>` : ''}
         ${atrasado ? `<span class="atraso">⚠️ Atrasado</span>` : ''}
+        
         <div class="card-acoes">
           <button class="btn-status" data-acao="status" data-id="${s.id}">${s.status === 'pendente' ? '✓ Concluir' : '↩ Reabrir'}</button>
           <button class="btn-icon" data-acao="recibo" data-id="${s.id}" aria-label="Gerar Recibo">📄</button>
@@ -689,64 +820,82 @@ function render(){
   }).join('');
 }
 
+function verFoto(base64) {
+  const win = window.open("");
+  win.document.write(`<body style="margin:0; background:#000; display:flex; justify-content:center; align-items:center; height:100vh;"><img src="${base64}" style="max-width:100%; max-height:100%; object-fit:contain;"></body>`);
+}
+
 function abrirNovo(){
-  if (!usuarioLogado) {
-    alert('Você precisa criar a conta no menu ⚙️ antes de adicionar serviços.');
-    return;
-  }
-  form.reset();
-  $('#f-id').value = '';
-  $('#f-data').value = new Date().toISOString().split('T')[0];
-  $('#f-status').value = 'pendente';
-  $('#tituloForm').textContent = 'Novo serviço';
-  $('#btnExcluirForm').classList.remove('visivel');
+  if (!usuarioLogado) return alert('Você precisa criar a conta no menu ⚙️ antes de adicionar serviços.');
+  
+  document.getElementById('form-servico').reset();
+  document.getElementById('f-id').value = '';
+  document.getElementById('f-data').value = new Date().toISOString().split('T')[0];
+  document.getElementById('f-status').value = 'pendente';
+  document.getElementById('tituloForm').textContent = 'Novo serviço';
+  document.getElementById('btnExcluirForm').classList.remove('visivel');
+  document.getElementById('f-foto-preview').style.display = 'none';
+  fotoBase64Temporaria = null;
   atualizarPreview(); atualizarPreviewCausa();
-  sheet.classList.add('aberto');
+  sheetServico.classList.add('aberto');
 }
 
 function abrirEdicao(id){
   if (!usuarioLogado) return;
   const s = servicos.find(x => x.id === id);
   if (!s) return;
-  $('#f-id').value = s.id;
-  $('#f-equip').value = s.equipamento || '';
-  $('#f-marca').value = s.marca || '';
-  $('#f-causa').value = s.causa || '';
-  $('#f-cliente').value = s.cliente || '';
-  $('#f-telefone').value = s.telefone || '';
-  $('#f-data').value = s.data || '';
-  $('#f-hora').value = s.hora || '';
-  $('#f-local').value = s.local || '';
-  $('#f-desc').value = s.descricao || '';
-  $('#f-valor').value = s.valor || '';
-  $('#f-status').value = s.status || 'pendente';
-  $('#tituloForm').textContent = 'Editar serviço';
-  $('#btnExcluirForm').classList.add('visivel');
-  atualizarPreview(); atualizarPreviewCausa();
-  sheet.classList.add('aberto');
-}
-function fechar(){ sheet.classList.remove('aberto'); }
+  
+  document.getElementById('f-id').value = s.id;
+  document.getElementById('f-equip').value = s.equipamento || '';
+  document.getElementById('f-marca').value = s.marca || '';
+  document.getElementById('f-causa').value = s.causa || '';
+  document.getElementById('f-cliente').value = s.cliente || '';
+  document.getElementById('f-telefone').value = s.telefone || '';
+  document.getElementById('f-data').value = s.data || '';
+  document.getElementById('f-hora').value = s.hora || '';
+  document.getElementById('f-local').value = s.local || '';
+  document.getElementById('f-desc').value = s.descricao || '';
+  document.getElementById('f-valor').value = s.valor || '';
+  document.getElementById('f-status').value = s.status || 'pendente';
+  
+  fotoBase64Temporaria = s.foto || null;
+  const preview = document.getElementById('f-foto-preview');
+  if (fotoBase64Temporaria) {
+    preview.src = fotoBase64Temporaria;
+    preview.style.display = 'block';
+  } else {
+    preview.style.display = 'none';
+  }
 
-form.addEventListener('submit', async e => {
+  document.getElementById('tituloForm').textContent = 'Editar serviço';
+  document.getElementById('btnExcluirForm').classList.add('visivel');
+  atualizarPreview(); atualizarPreviewCausa();
+  sheetServico.classList.add('aberto');
+}
+
+function fecharServico(){ sheetServico.classList.remove('aberto'); }
+
+document.getElementById('form-servico').addEventListener('submit', async e => {
   e.preventDefault();
-  if (!usuarioLogado) { alert('Faça login primeiro.'); return; }
+  if (!usuarioLogado) return alert('Faça login primeiro.');
 
   const dados = {
     equipamento: $('#f-equip').value.trim(),
-    marca:    $('#f-marca').value.trim(),
-    causa:    $('#f-causa').value.trim(),
-    cliente:  $('#f-cliente').value.trim(),
+    marca: $('#f-marca').value.trim(),
+    causa: $('#f-causa').value.trim(),
+    cliente: $('#f-cliente').value.trim(),
     telefone: $('#f-telefone').value.trim(),
-    data:     $('#f-data').value,
-    hora:     $('#f-hora').value,
-    local:    $('#f-local').value.trim(),
-    descricao:$('#f-desc').value.trim(),
-    valor:    $('#f-valor').value ? parseFloat($('#f-valor').value) : null,
-    status:   $('#f-status').value
+    data: $('#f-data').value,
+    hora: $('#f-hora').value,
+    local: $('#f-local').value.trim(),
+    descricao: $('#f-desc').value.trim(),
+    valor: $('#f-valor').value ? parseFloat($('#f-valor').value) : null,
+    status: $('#f-status').value,
+    foto: fotoBase64Temporaria
   };
   if (!dados.cliente || !dados.data) return;
 
-  const btnSalvar = form.querySelector('button[type="submit"]');
+  const btnSalvar = e.target.querySelector('button[type="submit"]');
   btnSalvar.textContent = 'Salvando...'; btnSalvar.disabled = true;
 
   const id = $('#f-id').value;
@@ -763,11 +912,11 @@ form.addEventListener('submit', async e => {
 
   btnSalvar.textContent = 'Salvar'; btnSalvar.disabled = false;
 
-  if (error) { alert('Erro ao salvar: ' + error.message); } 
-  else { fechar(); }
+  if (error) alert('Erro ao salvar: ' + error.message); 
+  else fecharServico();
 });
 
-lista.addEventListener('click', async e => {
+listaServicos.addEventListener('click', async e => {
   const b = e.target.closest('button[data-acao]');
   if (!b) return;
   const id = b.dataset.id;
@@ -792,31 +941,171 @@ lista.addEventListener('click', async e => {
   }
 });
 
-$('#btnExcluirForm').addEventListener('click', async () => {
+document.getElementById('btnExcluirForm').addEventListener('click', async () => {
   if (!usuarioLogado) return;
   const id = $('#f-id').value;
   if (!id) return;
   if (!confirm('Excluir este serviço?')) return;
   await _supabase.from('servicos').delete().eq('id', id);
-  fechar();
+  fecharServico();
 });
 
-$('#btnNovo').addEventListener('click', abrirNovo);
-$('#btnFechar').addEventListener('click', fechar);
-sheet.addEventListener('click', e => { if (e.target === sheet) fechar(); });
+/* =========================================
+   LÓGICA DE ESTOQUE
+   ========================================= */
+let estoque = [];
+const sheetEstoque = $('#sheet-estoque');
 
-$('#chips').addEventListener('click', e => {
+function carregarEstoque() {
+  if (!usuarioLogado) return;
+  
+  _supabase.from('estoque').select('*').order('nome_peca', { ascending: true })
+    .then(({ data, error }) => {
+      if (error) { console.error(error); return; }
+      estoque = data;
+      renderEstoque();
+    });
+}
+
+function renderEstoque() {
+  const termoBusca = document.getElementById('busca-estoque').value.toLowerCase();
+  let dados = estoque.slice();
+  
+  if (termoBusca) {
+    dados = dados.filter(e => [e.nome_peca, e.marca].some(v => (v||'').toLowerCase().includes(termoBusca)));
+  }
+
+  const totalItens = estoque.length;
+  const alertas = estoque.filter(e => e.quantidade <= e.min_alerta).length;
+  document.getElementById('estoque-total').textContent = totalItens;
+  document.getElementById('estoque-alerta').textContent = alertas;
+
+  if (!dados.length) {
+    listaEstoque.innerHTML = `<div class="vazio">Nenhuma peça cadastrada.</div>`;
+    return;
+  }
+
+  listaEstoque.innerHTML = dados.map(e => {
+    const isAlerta = e.quantidade <= e.min_alerta;
+    return `
+      <article class="card-estoque ${isAlerta ? 'alerta-baixo' : ''}">
+        <div>
+          <h3>${esc(e.nome_peca)}</h3>
+          <p>${e.marca ? esc(e.marca) : 'Sem marca'} | Mín: ${e.min_alerta}</p>
+        </div>
+        <div class="estoque-controles">
+          <button class="btn-qtd" onclick="alterarQtdEstoque('${e.id}', -1)">-</button>
+          <div class="qtd-atual" style="color: ${isAlerta ? 'var(--perigo)' : 'var(--texto)'}">${e.quantidade}</div>
+          <button class="btn-qtd" onclick="alterarQtdEstoque('${e.id}', 1)">+</button>
+          <button class="btn-icon" style="border:none; background:transparent; font-size:18px;" onclick="abrirEdicaoEstoque('${e.id}')">✏️</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function abrirNovoEstoque() {
+  if (!usuarioLogado) return alert('Você precisa criar a conta no menu ⚙️ antes.');
+  
+  document.getElementById('form-estoque').reset();
+  document.getElementById('e-id').value = '';
+  document.getElementById('e-qtd').value = '1';
+  document.getElementById('e-min').value = '3';
+  document.getElementById('tituloEstoque').textContent = 'Nova Peça';
+  document.getElementById('btnExcluirEstoque').style.display = 'none';
+  sheetEstoque.classList.add('aberto');
+}
+
+function abrirEdicaoEstoque(id) {
+  const e = estoque.find(x => x.id === id);
+  if (!e) return;
+  
+  document.getElementById('e-id').value = e.id;
+  document.getElementById('e-nome').value = e.nome_peca || '';
+  document.getElementById('e-marca').value = e.marca || '';
+  document.getElementById('e-qtd').value = e.quantidade;
+  document.getElementById('e-min').value = e.min_alerta;
+  
+  document.getElementById('tituloEstoque').textContent = 'Editar Peça';
+  document.getElementById('btnExcluirEstoque').style.display = 'block';
+  sheetEstoque.classList.add('aberto');
+}
+
+function fecharEstoque() { sheetEstoque.classList.remove('aberto'); }
+
+async function alterarQtdEstoque(id, mudanca) {
+  if (!usuarioLogado) return;
+  const e = estoque.find(x => x.id === id);
+  if (!e) return;
+  
+  const novaQtd = e.quantidade + mudanca;
+  if (novaQtd < 0) return;
+  
+  // Atualiza localmente para ser rápido
+  e.quantidade = novaQtd;
+  renderEstoque();
+
+  await _supabase.from('estoque').update({ quantidade: novaQtd }).eq('id', id);
+}
+
+document.getElementById('form-estoque').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!usuarioLogado) return;
+
+  const dados = {
+    nome_peca: document.getElementById('e-nome').value.trim(),
+    marca: document.getElementById('e-marca').value.trim(),
+    quantidade: parseInt(document.getElementById('e-qtd').value),
+    min_alerta: parseInt(document.getElementById('e-min').value)
+  };
+  if (!dados.nome_peca) return;
+
+  const btn = ev.target.querySelector('button[type="submit"]');
+  btn.textContent = 'Salvando...'; btn.disabled = true;
+
+  const id = document.getElementById('e-id').value;
+  let error;
+
+  if (id) {
+    const res = await _supabase.from('estoque').update(dados).eq('id', id);
+    error = res.error;
+  } else {
+    dados.user_id = usuarioLogado.id;
+    const res = await _supabase.from('estoque').insert([dados]);
+    error = res.error;
+  }
+
+  btn.textContent = 'Salvar Peça'; btn.disabled = false;
+
+  if (error) alert('Erro ao salvar: ' + error.message); 
+  else fecharEstoque();
+});
+
+document.getElementById('btnExcluirEstoque').addEventListener('click', async () => {
+  const id = document.getElementById('e-id').value;
+  if (!id) return;
+  if (!confirm('Excluir esta peça do estoque?')) return;
+  await _supabase.from('estoque').delete().eq('id', id);
+  fecharEstoque();
+});
+
+/* =========================================
+   OUTROS EVENTOS E UTILITÁRIOS
+   ========================================= */
+document.getElementById('chips-servicos').addEventListener('click', e => {
   const b = e.target.closest('.chip');
   if (!b) return;
   filtro = b.dataset.filtro;
-  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('ativo', c === b));
-  render();
+  document.querySelectorAll('#chips-servicos .chip').forEach(c => c.classList.toggle('ativo', c === b));
+  renderServicos();
 });
 
-$('#busca').addEventListener('input', e => {
-  busca = e.target.value.trim();
-  render();
-});
+document.getElementById('busca-servicos').addEventListener('input', renderServicos);
+document.getElementById('busca-estoque').addEventListener('input', renderEstoque);
+
+document.getElementById('btnFechar').addEventListener('click', fecharServico);
+sheetServico.addEventListener('click', e => { if (e.target === sheetServico) fecharServico(); });
+sheetEstoque.addEventListener('click', e => { if (e.target === sheetEstoque) fecharEstoque(); });
 
 function atualizarPreview() {
   const equip = $('#f-equip').value;
@@ -831,8 +1120,20 @@ function atualizarPreviewCausa() {
   else { preview.style.display = 'none'; }
 }
 
+// Realtime agora escuta as duas tabelas
+function iniciarSincronizacaoTempoReal() {
+  if (!usuarioLogado) return;
+  if (realtimeChannel) _supabase.removeChannel(realtimeChannel);
+  
+  realtimeChannel = _supabase.channel('public:all')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'servicos' }, () => carregarServicos())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'estoque' }, () => carregarEstoque())
+    .subscribe();
+}
+
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+// --- LOGICA DO RECIBO ---
 function gerarRecibo(id) {
   const s = servicos.find(x => x.id === id);
   if (!s) return;
@@ -885,6 +1186,25 @@ function gerarRecibo(id) {
   setTimeout(() => { window.print(); }, 100);
 }
 
+// Carrega o logo no topo
+const logoImgEl = document.getElementById('logo-empresa');
+const logoFallbackEl = document.getElementById('logo-fallback');
+document.getElementById('logo-input').addEventListener('change', function(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    const base64 = event.target.result;
+    localStorage.setItem('rsj_logo', base64);
+    logoImgEl.src = base64; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+function carregarLogoSalvo() {
+  const logoSalvo = localStorage.getItem('rsj_logo');
+  if (logoSalvo) { logoImgEl.src = logoSalvo; logoImgEl.style.display = 'block'; logoFallbackEl.style.display = 'none'; }
+}
+
+// SVGS (Ilustrações)
 const SVGS = {
   geladeira: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="8" width="32" height="48" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><rect x="16" y="8" width="32" height="20" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><path d="M36 16v4" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><path d="M36 36v10" stroke="#64748B" stroke-width="3" stroke-linecap="round"/></svg>`,
   ar: `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="16" width="48" height="20" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="12" y="28" width="40" height="4" rx="2" fill="#E2E8F0"/><path d="M20 40 Q 24 48 20 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M32 40 Q 36 48 32 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><path d="M44 40 Q 48 48 44 56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/></svg>`,
