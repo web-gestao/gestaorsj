@@ -22,7 +22,6 @@
     position: relative;
   }
 
-  /* --- TELA DE LOGIN --- */
   #login-screen {
     position: fixed; inset: 0; background: linear-gradient(135deg, var(--azul), var(--azul-esc));
     z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
@@ -45,7 +44,6 @@
   }
 
   #app-container { display: none; } 
-
   .bg-icon { position: fixed; z-index: 0; opacity: 0.1; pointer-events: none; animation: flutuarFundo 8s ease-in-out infinite alternate; }
   @keyframes flutuarFundo { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-30px) rotate(15deg); } }
 
@@ -88,7 +86,6 @@
   }
   .chip.ativo{background:var(--azul); border-color:var(--azul); color:#fff; box-shadow: 0 3px 8px rgba(0,131,176,0.3);}
   
-  /* --- CARDS DE SERVIÇO --- */
   .card{
     background:var(--card); border-radius:var(--raio); padding:14px;
     margin-bottom:12px; border-left:5px solid var(--pend);
@@ -144,7 +141,6 @@
   
   .vazio{text-align:center; padding:56px 20px; color:var(--cinza); font-size:14.5px; line-height:1.6}
 
-  /* --- CARDS DE ESTOQUE --- */
   .estoque-balancete {
     background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 14px;
     display: flex; justify-content: space-between; align-items: center;
@@ -173,7 +169,6 @@
   .btn-qtd:active { background: #e2e8f0; }
   .qtd-atual { font-size: 18px; font-weight: 800; color: var(--texto); min-width: 30px; text-align: center; }
 
-  /* --- CARDS DE PREÇOS --- */
   .card-preco {
     background:var(--card); border-radius:var(--raio); padding:14px;
     margin-bottom:10px; display: flex; justify-content: space-between; align-items: center;
@@ -183,7 +178,6 @@
   .card-preco .preco-tag { font-size: 18px; font-weight: 900; color: var(--ok); }
   .btn-icon-transp { border:none; background:transparent; font-size:18px; cursor:pointer; }
 
-  /* --- MENU INFERIOR (ABAS) --- */
   .bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
     display: flex; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 30;
@@ -197,7 +191,6 @@
   .nav-item.ativo { color: var(--azul); border-top: 3px solid var(--azul); }
   .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
 
-  /* --- BOTÃO FLUTUANTE --- */
   .fab{
     position:fixed; right:18px; bottom:calc(75px + env(safe-area-inset-bottom));
     width:62px; height:62px; border-radius:50%; border:0; background:var(--azul);
@@ -207,7 +200,6 @@
   @keyframes pulsar { 0% { box-shadow: 0 0 0 0 rgba(0, 131, 176, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(0, 131, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 131, 176, 0); } }
   .fab:active{transform:scale(.9); animation: none;}
 
-  /* --- MODAIS --- */
   .sheet{position:fixed; inset:0; background:rgba(12,18,28,.6); display:none; align-items:flex-end; z-index:50; backdrop-filter: blur(2px);}
   .sheet.aberto{display:flex}
   .sheet-conteudo{
@@ -235,7 +227,6 @@
   .btn.perigo{background:#fdecea; color:var(--perigo); display:none}
   .btn.perigo.visivel{display:block}
   
-  /* AUTOCOMPLETE CUSTOMIZADO */
   .input-wrapper { position: relative; width: 100%; }
   .input-group { position: relative; display: flex; align-items: center; width: 100%; }
   .input-group input { padding-right: 40px; }
@@ -253,7 +244,6 @@
   }
   .suggestion-item:active { background: #e0f2fe; color: var(--azul-esc); }
 
-  /* CAMPO DE FOTO */
   .foto-upload {
     border: 2px dashed var(--borda); border-radius: 12px; padding: 20px;
     text-align: center; color: var(--cinza); cursor: pointer; margin-bottom: 15px;
@@ -275,7 +265,6 @@
 </head>
 <body>
 
-<!-- TELA DE LOGIN -->
 <div id="login-screen">
   <div class="login-box">
     <div style="font-size: 40px; margin-bottom: 10px;">❄️</div>
@@ -288,7 +277,6 @@
   </div>
 </div>
 
-<!-- APP PRINCIPAL -->
 <div id="app-container">
   <header>
     <div class="header-info">
@@ -313,7 +301,6 @@
       ⚠️ Login não configurado. Vá em <b>⚙️ (canto superior)</b> para criar seu usuário e ativar a sincronização.
     </div>
 
-    <!-- CONTAINER DE SERVIÇOS -->
     <div id="tab-servicos">
       <div class="busca">
         <input type="search" id="busca-servicos" placeholder="Buscar cliente, local ou serviço…">
@@ -326,7 +313,6 @@
       <div id="lista-servicos"></div>
     </div>
 
-    <!-- CONTAINER DE ESTOQUE -->
     <div id="tab-estoque" style="display: none;">
       <div class="estoque-balancete">
         <h4>Balancete Geral</h4>
@@ -341,7 +327,6 @@
       <div id="lista-estoque"></div>
     </div>
 
-    <!-- CONTAINER DE PREÇOS -->
     <div id="tab-precos" style="display: none;">
       <div class="busca" style="margin-bottom: 14px;">
         <input type="search" id="busca-precos" placeholder="Buscar serviço…">
@@ -350,7 +335,6 @@
     </div>
   </main>
 
-  <!-- MENU INFERIOR -->
   <nav class="bottom-nav">
     <button class="nav-item ativo" onclick="mudarAba('servicos')" id="nav-servicos">
       <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
@@ -369,7 +353,6 @@
   <button class="fab" id="btnNovo" aria-label="Adicionar">+</button>
 </div>
 
-<!-- MODAL DE CONFIGURAÇÕES -->
 <div class="sheet" id="sheet-config">
   <div class="sheet-conteudo">
     <div class="sheet-topo">
@@ -403,7 +386,6 @@
   </div>
 </div>
 
-<!-- MODAL DE SERVIÇO -->
 <div class="sheet" id="sheet-servico">
   <div class="sheet-conteudo">
     <div class="sheet-topo">
@@ -462,7 +444,6 @@
         <textarea id="f-desc" rows="2" placeholder="Detalhes do serviço..."></textarea>
       </label>
 
-      <!-- CAMPO DE FOTO -->
       <label>Foto do Conserto (Opcional)</label>
       <input type="file" id="f-foto" accept="image/*" capture="environment" style="display:none;" onchange="processarFoto(this)">
       <div class="foto-upload" onclick="document.getElementById('f-foto').click()">
@@ -489,7 +470,6 @@
   </div>
 </div>
 
-<!-- MODAL DE ESTOQUE -->
 <div class="sheet" id="sheet-estoque">
   <div class="sheet-conteudo">
     <div class="sheet-topo">
@@ -523,7 +503,6 @@
   </div>
 </div>
 
-<!-- MODAL DE PREÇO -->
 <div class="sheet" id="sheet-preco">
   <div class="sheet-conteudo">
     <div class="sheet-topo">
@@ -549,9 +528,6 @@
 <div id="recibo-container"></div>
 
 <script>
-/* =========================================
-   CONFIGURAÇÃO DO SUPABASE E LÓGICA DE ESTADO
-   ========================================= */
 const SUPABASE_URL = 'https://ypuevdhormsewnaeejhf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_FE--b3OJN9RSJxoPz6b5SQ_x_SnbBee';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -653,7 +629,6 @@ function formatarEmail(user) {
   return nomeLimpo.includes('@') ? nomeLimpo : nomeLimpo + '@rsj.local';
 }
 
-// --- AUTENTICAÇÃO ---
 async function criarContaMestre() {
   const user = document.getElementById('setup-user').value.trim();
   const senha = document.getElementById('setup-senha').value;
@@ -721,7 +696,6 @@ async function fazerLogout() {
   await _supabase.auth.signOut();
 }
 
-// --- CONFIGURAÇÕES ---
 function abrirConfiguracoes() {
   if (sistemaConfigurado && usuarioLogado) {
     document.getElementById('config-setup').style.display = 'none';
@@ -767,9 +741,6 @@ async function salvarConfiguracoes() {
   }
 }
 
-/* =========================================
-   LÓGICA DE ABAS
-   ========================================= */
 function mudarAba(aba) {
   abaAtual = aba;
   const tabs = ['servicos', 'estoque', 'precos'];
@@ -796,9 +767,7 @@ function mudarAba(aba) {
   }
 }
 
-/* =========================================
-   LÓGICA DE SERVIÇOS
-   ========================================= */
+/* LÓGICA DE SERVIÇOS */
 let servicos = [];
 let filtro = 'todos';
 let realtimeChannel = null;
@@ -1001,8 +970,12 @@ document.getElementById('form-servico').addEventListener('submit', async e => {
 
   btnSalvar.textContent = 'Salvar'; btnSalvar.disabled = false;
 
-  if (error) alert('Erro ao salvar: ' + error.message); 
-  else fecharServico();
+  if (error) {
+    console.error(error);
+    alert('Erro ao salvar: ' + error.message);
+  } else {
+    fecharServico();
+  }
 });
 
 listaServicos.addEventListener('click', async e => {
@@ -1039,9 +1012,7 @@ document.getElementById('btnExcluirForm').addEventListener('click', async () => 
   fecharServico();
 });
 
-/* =========================================
-   LÓGICA DE ESTOQUE
-   ========================================= */
+/* LÓGICA DE ESTOQUE */
 let estoque = [];
 const sheetEstoque = $('#sheet-estoque');
 
@@ -1177,9 +1148,7 @@ document.getElementById('btnExcluirEstoque').addEventListener('click', async () 
   fecharEstoque();
 });
 
-/* =========================================
-   LÓGICA DE PREÇOS
-   ========================================= */
+/* LÓGICA DE PREÇOS */
 let precos = [];
 const sheetPreco = $('#sheet-preco');
 
@@ -1286,9 +1255,7 @@ document.getElementById('btnExcluirPreco').addEventListener('click', async () =>
   fecharPreco();
 });
 
-/* =========================================
-   OUTROS EVENTOS E UTILITÁRIOS
-   ========================================= */
+/* OUTROS EVENTOS */
 document.getElementById('chips-servicos').addEventListener('click', e => {
   const b = e.target.closest('.chip');
   if (!b) return;
@@ -1332,7 +1299,6 @@ function iniciarSincronizacaoTempoReal() {
 
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-// --- LOGICA DO RECIBO ---
 function gerarRecibo(id) {
   const s = servicos.find(x => x.id === id);
   if (!s) return;
