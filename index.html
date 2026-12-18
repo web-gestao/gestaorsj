@@ -38,11 +38,6 @@
   }
   #login-error { color: var(--perigo); font-size: 13px; margin-bottom: 10px; display: none; }
 
-  #banner-setup {
-    display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; 
-    padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; text-align: center;
-  }
-
   #app-container { display: none; } 
   .bg-icon { position: fixed; z-index: 0; opacity: 0.1; pointer-events: none; animation: flutuarFundo 8s ease-in-out infinite alternate; }
   @keyframes flutuarFundo { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-30px) rotate(15deg); } }
@@ -301,10 +296,6 @@
   </header>
 
   <main>
-    <div id="banner-setup">
-      ⚠️ Login não configurado. Vá em <b>⚙️ (canto superior)</b> para criar seu usuário e ativar a sincronização.
-    </div>
-
     <div id="tab-servicos">
       <div class="busca">
         <input type="search" id="busca-servicos" placeholder="Buscar cliente, local ou serviço…">
@@ -365,18 +356,7 @@
       <button class="fechar" onclick="fecharConfiguracoes()" type="button">✕</button>
     </div>
     
-    <div id="config-setup" style="display: none;">
-      <p style="color:#b91c1c; font-size:13px; margin-bottom:10px;"><b>Atenção:</b> Crie o usuário mestre para ativar a sincronização.</p>
-      <label>Nome de Usuário (ex: admin)
-        <input type="text" id="setup-user" placeholder="Usuário mestre">
-      </label>
-      <label>Senha
-        <input type="password" id="setup-senha" placeholder="Mínimo 6 caracteres">
-      </label>
-      <button onclick="criarContaMestre()" class="btn primario" style="width: 100%; margin-top: 10px;">Criar Conta e Ativar</button>
-    </div>
-
-    <div id="config-edit" style="display: none;">
+    <div id="config-edit">
       <div style="font-size: 13px; color: #666; margin-bottom: 15px;">
         Usuário atual: <strong id="config-usuario-atual">...</strong>
       </div>
@@ -539,13 +519,12 @@ const SUPABASE_KEY = 'sb_publishable_FE--b3OJN9RSJxoPz6b5SQ_x_SnbBee';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuarioLogado = null;
-let sistemaConfigurado = localStorage.getItem('rsj_configured') === 'true';
 let abaAtual = 'servicos';
 let fotoBase64Temporaria = null;
 
 const LISTAS = {
   equipamentos: ["Geladeira", "Ar-Condicionado", "Freezer", "Ilha de Bebidas", "Câmara Fria", "Expositor / Refrigerador", "Máquina de Gelo", "Bebedouro"],
-  marcas: ["Brastemp", "Consul", "Electrolux", "Samsung", "LG", "Panasonic", "Philco", "Continental", "Metalfrio", "Midea", "Gree", "Elgin", "Daikin", "Carrier", "Springer", "TCL", "Agratto"],
+  marcas: ["Brastrup", "Consul", "Electrolux", "Samsung", "LG", "Panasonic", "Philco", "Continental", "Metalfrio", "Midea", "Gree", "Elgin", "Daikin", "Carrier", "Springer", "TCL", "Agratto"],
   causas: ["Placa Eletrônica", "Furo no Sistema", "Serpentina Entupida", "Sensor de Temperatura", "Compressor Travado", "Ventilador / Motor", "Vazamento de Gás", "Termostato", "Capacitor", "Borracha de Vedação", "Entupimento de Dreno", "Manutenção Preventiva"],
   pecas: ["Gás R134a", "Gás R600a", "Gás R410a", "Gás R22", "Compressor", "Ventilador Evaporador", "Ventilador Condensador", "Placa Eletrônica", "Sensor de Temperatura", "Termostato", "Relé", "Capacitor", "Filtro Secador", "Serpentina", "Borracha de Vedação", "Timer / Temporizador"]
 };
@@ -556,19 +535,15 @@ window.addEventListener('load', async () => {
   configurarAutocomplete('f-causa', LISTAS.causas, 'sug-cau');
   configurarAutocomplete('e-nome', LISTAS.pecas, 'sug-pec');
 
-  if (sistemaConfigurado) {
-    const { data: { session } } = await _supabase.auth.getSession();
-    if (session) {
-      usuarioLogado = session.user;
-      mostrarApp();
-    } else {
-      mostrarLogin();
-    }
+  // ✅ CORREÇÃO 1: sempre exige login. Não existe mais "modo sem conta".
+  // A conta já está cadastrada no Supabase; qualquer aparelho novo
+  // apenas faz login com as credenciais existentes.
+  const { data: { session } } = await _supabase.auth.getSession();
+  if (session) {
+    usuarioLogado = session.user;
+    mostrarApp();
   } else {
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app-container').style.display = 'block';
-    document.getElementById('banner-setup').style.display = 'block';
-    document.getElementById('btn-sair').style.display = 'none';
+    mostrarLogin();
   }
 });
 
@@ -610,19 +585,25 @@ function configurarAutocomplete(inputId, lista, containerId) {
 }
 
 function mostrarApp() {
+  const jaVisivel = document.getElementById('app-container').style.display === 'block';
+
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-container').style.display = 'block';
-  document.getElementById('banner-setup').style.display = 'none';
   document.getElementById('btn-sair').style.display = 'block';
   
   if (usuarioLogado) {
      document.getElementById('config-usuario-atual').textContent = usuarioLogado.email.split('@')[0];
   }
-  
-  carregarServicos();
-  carregarEstoque();
-  carregarPrecos();
-  iniciarSincronizacaoTempoReal();
+
+  // ✅ CORREÇÃO 2: só inicializa uma vez (evita resetar aba em refresh de token)
+  if (!jaVisivel) {
+    // mudarAba('servicos') define o handler do botão + (fab.onclick = abrirNovo)
+    // e configura a aba/tab corretamente. Sem isso o FAB ficava morto na carga inicial.
+    mudarAba('servicos');
+    carregarEstoque();
+    carregarPrecos();
+    iniciarSincronizacaoTempoReal();
+  }
 }
 
 function mostrarLogin() {
@@ -633,35 +614,6 @@ function mostrarLogin() {
 function formatarEmail(user) {
   let nomeLimpo = user.trim().toLowerCase().replace(/\s+/g, '');
   return nomeLimpo.includes('@') ? nomeLimpo : nomeLimpo + '@rsj.local';
-}
-
-async function criarContaMestre() {
-  const user = document.getElementById('setup-user').value.trim();
-  const senha = document.getElementById('setup-senha').value;
-
-  if (!user || !senha) return alert('Preencha usuário e senha.');
-  if (senha.length < 6) return alert('A senha deve ter no mínimo 6 caracteres.');
-  if (user.includes('@')) return alert('Digite apenas o nome de usuário, sem @.');
-
-  const btn = document.querySelector('#config-setup button');
-  btn.textContent = 'Criando...'; btn.disabled = true;
-
-  const emailFake = formatarEmail(user);
-  const { data, error } = await _supabase.auth.signUp({ email: emailFake, password: senha });
-
-  if (error) {
-    btn.textContent = 'Criar Conta e Ativar'; btn.disabled = false;
-    if (error.status === 429) alert('Limite de tentativas excedido. Aguarde 1 minuto.');
-    else if (error.message.includes('already registered')) {
-      alert('Este usuário já existe. Vamos ativar o login com ele.');
-      localStorage.setItem('rsj_configured', 'true');
-      window.location.reload();
-    } else alert('Erro: ' + error.message);
-  } else {
-    localStorage.setItem('rsj_configured', 'true');
-    alert('Conta mestre configurada com sucesso! O app vai reiniciar e pedir o login.');
-    window.location.reload();
-  }
 }
 
 async function fazerLogin() {
@@ -694,7 +646,7 @@ _supabase.auth.onAuthStateChange((event, session) => {
     mostrarApp();
   } else {
     usuarioLogado = null;
-    if (sistemaConfigurado) mostrarLogin();
+    mostrarLogin();
   }
 });
 
@@ -703,17 +655,12 @@ async function fazerLogout() {
 }
 
 function abrirConfiguracoes() {
-  if (sistemaConfigurado && usuarioLogado) {
-    document.getElementById('config-setup').style.display = 'none';
-    document.getElementById('config-edit').style.display = 'block';
-    document.getElementById('config-novo-user').value = '';
-    document.getElementById('config-nova-senha').value = '';
-  } else {
-    document.getElementById('config-setup').style.display = 'block';
-    document.getElementById('config-edit').style.display = 'none';
-    document.getElementById('setup-user').value = '';
-    document.getElementById('setup-senha').value = '';
-  }
+  // ✅ CORREÇÃO 1: só abre configurações se estiver logado.
+  // Não existe mais fluxo de "criar conta".
+  if (!usuarioLogado) return;
+  document.getElementById('config-novo-user').value = '';
+  document.getElementById('config-nova-senha').value = '';
+  document.getElementById('config-usuario-atual').textContent = usuarioLogado.email.split('@')[0];
   document.getElementById('sheet-config').classList.add('aberto');
 }
 function fecharConfiguracoes() { document.getElementById('sheet-config').classList.remove('aberto'); }
@@ -904,7 +851,7 @@ function verFoto(base64) {
 }
 
 function abrirNovo(){
-  if (!usuarioLogado) return alert('Você precisa criar a conta no menu ⚙️ antes de adicionar serviços.');
+  if (!usuarioLogado) return alert('Faça login para adicionar serviços.');
   
   document.getElementById('form-servico').reset();
   document.getElementById('f-id').value = '';
@@ -1042,7 +989,7 @@ document.getElementById('btnExcluirForm').addEventListener('click', async () => 
 /* LÓGICA DE ESTOQUE */
 let estoque = [];
 const sheetEstoque = $('#sheet-estoque');
-const listaEstoque = $('#lista-estoque'); // FIX: Variável que estava faltando!
+const listaEstoque = $('#lista-estoque');
 
 async function carregarEstoque() {
   if (!usuarioLogado) return;
@@ -1102,7 +1049,7 @@ function renderEstoque() {
 }
 
 function abrirNovoEstoque() {
-  if (!usuarioLogado) return alert('Você precisa criar a conta no menu ⚙️ antes.');
+  if (!usuarioLogado) return alert('Faça login para adicionar peças.');
   
   document.getElementById('form-estoque').reset();
   document.getElementById('e-id').value = '';
@@ -1200,7 +1147,7 @@ document.getElementById('btnExcluirEstoque').addEventListener('click', async () 
 /* LÓGICA DE PREÇOS */
 let precos = [];
 const sheetPreco = $('#sheet-preco');
-const listaPrecos = $('#lista-precos'); // FIX: Variável que estava faltando!
+const listaPrecos = $('#lista-precos');
 
 async function carregarPrecos() {
   if (!usuarioLogado) return;
@@ -1248,7 +1195,7 @@ function renderPrecos() {
 }
 
 function abrirNovoPreco() {
-  if (!usuarioLogado) return alert('Você precisa criar a conta no menu ⚙️ antes.');
+  if (!usuarioLogado) return alert('Faça login para adicionar preços.');
   
   document.getElementById('form-preco').reset();
   document.getElementById('p-id').value = '';
@@ -1338,6 +1285,7 @@ document.getElementById('btnFechar').addEventListener('click', fecharServico);
 sheetServico.addEventListener('click', e => { if (e.target === sheetServico) fecharServico(); });
 sheetEstoque.addEventListener('click', e => { if (e.target === sheetEstoque) fecharEstoque(); });
 sheetPreco.addEventListener('click', e => { if (e.target === sheetPreco) fecharPreco(); });
+document.getElementById('sheet-config').addEventListener('click', e => { if (e.target === document.getElementById('sheet-config')) fecharConfiguracoes(); });
 
 function atualizarPreview() {
   const equip = $('#f-equip').value;
